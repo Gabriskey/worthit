@@ -115,7 +115,7 @@ function renderNetWorthPage() {
 
     return `
       <div class="networth-row">
-        <strong>${account.name || "Spending Account"}</strong>
+        <strong>${escapeWorthItHtml(account.name || "Spending Account")}</strong>
         <span class="${balanceClass}">
           ${formatCurrency(balance)}
         </span>
@@ -138,9 +138,9 @@ renderNetWorthList(
     return `
       <div class="networth-row">
         <div>
-          <strong>${goal.name || "Savings Goal"}</strong>
+          <strong>${escapeWorthItHtml(goal.name || "Savings Goal")}</strong>
           <div style="margin-top:4px; color:var(--text-secondary); font-size:0.85rem;">
-            Stored in ${accountName}
+            Stored in ${escapeWorthItHtml(accountName)}
           </div>
         </div>
 
@@ -160,7 +160,7 @@ renderNetWorthList(
 
       return `
         <div class="networth-row">
-          <strong>${item.name || "Payoff Item"}</strong>
+          <strong>${escapeWorthItHtml(item.name || "Payoff Item")}</strong>
           <span class="networth-liabilities">${formatCurrency(remaining)}</span>
         </div>
       `
@@ -172,7 +172,7 @@ renderNetWorthList(
     "nwWishlistList",
     wishlist.map(item => `
       <div class="networth-row">
-        <strong>${item.name || "Wishlist Item"}</strong>
+        <strong>${escapeWorthItHtml(item.name || "Wishlist Item")}</strong>
         <span>${formatCurrency(item.price)}</span>
       </div>
     `),

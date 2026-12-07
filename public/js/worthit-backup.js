@@ -249,10 +249,11 @@ function validateFinancePlanner(value) {
 
     entries.forEach((entry, index) => {
       const location = `financePlanner.${month}[${index}]`
-      assertRecord(entry, location)
-      ["label", "date", "link", "priority", "wishlistId"].forEach(key => {
+      assertRecord(entry, location);
+      ["label", "link", "priority", "wishlistId"].forEach(key => {
         assertOptionalString(entry, key, location)
       })
+      if (entry.date !== null) assertOptionalString(entry, "date", location)
       assertOptionalNumber(entry, "amount", location)
 
       if (!hasOwn(entry, "id")) return

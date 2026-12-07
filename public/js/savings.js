@@ -181,9 +181,15 @@ function addSavingsGoal() {
     return
   }
 
-  if (target <= 0) {
+  if (!Number.isFinite(target) || target <= 0) {
     showToast("Please enter a target amount")
     targetInput.focus()
+    return
+  }
+
+  if (!Number.isFinite(saved)) {
+    showToast("Please enter a valid amount saved.")
+    savedInput.focus()
     return
   }
 
@@ -250,6 +256,13 @@ goals.push(normalizeSavingsGoal({
   accountInput.value = ""
 }
 
+function parseSavingsAmount(value) {
+  const text = String(value ?? "").replace(/[₱,\s]/g, "")
+  if (!text) return 0
+  if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return NaN
+  return Number(text)
+}
+
 function updateSavingsField(id, key, value) {
   const goals = loadSavingsGoals()
   const goal = goals.find(item => item.id === id)
@@ -260,12 +273,24 @@ function updateSavingsField(id, key, value) {
   }
 
   if (key === "target") {
-    goal.target = Number(String(value || "").replace(/[^0-9.]/g, "")) || 0
+    const nextTarget = parseSavingsAmount(value)
+    if (!Number.isFinite(nextTarget) || nextTarget <= 0) {
+      showToast("Please enter a target amount greater than 0.")
+      renderSavingsPage()
+      return
+    }
+    goal.target = nextTarget
   }
 
 if (key === "saved") {
   const nextSaved =
-    Number(String(value || "").replace(/[^0-9.-]/g, "")) || 0
+    parseSavingsAmount(value)
+
+  if (!Number.isFinite(nextSaved)) {
+    showToast("Please enter a valid amount saved.")
+    renderSavingsPage()
+    return
+  }
 
   if (nextSaved < 0) {
     showToast("Amount saved cannot be negative.")
@@ -462,7 +487,7 @@ renderSavingsSummary(goals)
         ? " selected"
         : ""
 
-      return `<option value="${accountId}"${selected}>${account.name || "Unnamed Account"}</option>`
+      return `<option value="${escapeWorthItHtml(accountId)}"${selected}>${escapeWorthItHtml(account.name || "Unnamed Account")}</option>`
     }).join("")
 
     return `
@@ -473,12 +498,12 @@ renderSavingsSummary(goals)
               class="savings-goal-name"
               contenteditable="true"
               onblur="updateSavingsField('${goal.id}', 'name', this.innerText)"
-            >${goal.name}</div>
+            >${escapeWorthItHtml(goal.name)}</div>
 
 <div class="savings-goal-meta">
   ${formatCurrency(target)} target ·
   ${formatCurrency(saved)} saved ·
-  Stored in ${accountName}
+  Stored in ${escapeWorthItHtml(accountName)}
 </div>
           </div>
 

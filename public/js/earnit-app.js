@@ -2441,7 +2441,7 @@ async function saveCompanyEdits() {
   delete companySettings[oldName];
   companySettings[newName] = {
     color: newColor,
-    notes: newNotes || oldSettings.notes || '',
+    notes: newNotes,
     ...(newIncomeType || oldSettings.incomeType
       ? { incomeType: newIncomeType || oldSettings.incomeType }
       : {})

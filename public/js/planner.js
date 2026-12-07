@@ -265,7 +265,7 @@ const safeLink = e.link
     <div class="wishlist-link-cell">
       <a
         class="wishlist-link"
-        href="${e.link}"
+        href="${safeWorthItLink(e.link)}"
         target="_blank"
         rel="noopener noreferrer"
         onclick="event.stopPropagation()"
@@ -297,7 +297,7 @@ const safeLink = e.link
 rows+=`
 <tr class="${dueStatus}">
 <td tabindex="0" onclick="handleSelect(this)" ondblclick="enableEdit(this)"
-onblur="updateField('${m}',${i},'label',this.textContent)">${e.label||""}</td>
+onblur="updateField('${m}',${i},'label',this.textContent)">${escapeWorthItHtml(e.label||"")}</td>
 
 <td class="amount-cell" tabindex="0" onclick="handleSelect(this)" ondblclick="enableEdit(this)"
 onblur="updateField('${m}',${i},'amount',this.textContent)">${e.amount||""}</td>
@@ -1132,7 +1132,7 @@ function renderPlannerPurchasedItems() {
     return `
       <div class="purchased-wishlist-item">
         <div>
-          <strong>${item.name || "Purchased Item"}</strong>
+          <strong>${escapeWorthItHtml(item.name || "Purchased Item")}</strong>
           <span>${plannedAmount}</span>
           ${renderPlannerPurchasedSpendItDetails(item, recordsById, accountsById)}
         </div>
@@ -1402,7 +1402,7 @@ function savePlannerLink() {
 
   const { month, index } = plannerLinkTarget
 
-  const input = document.getElementById("plannerLinkInput")
+  const input = document.getElementById("plannerLinkEditInput")
   const d = loadData()
 
   if (!d[month] || !d[month][index]) return
@@ -1411,18 +1411,7 @@ function savePlannerLink() {
 
   entry.link = normalizePlannerLink(input?.value || "")
 
-  const wishlistItem = findWishlistItemByPlannerEntry(entry)
-
-  if (wishlistItem) {
-    const wishlistItems = loadWishlistItems()
-
-    const target = wishlistItems.find(item => item.id === wishlistItem.id)
-
-    if (target) {
-      target.link = entry.link
-      saveWishlistItems(wishlistItems)
-    }
-  }
+  syncWishlistLinkFromPlannerEntry(entry)
 
   saveData(d)
 
@@ -1784,8 +1773,8 @@ list.innerHTML = stats.payoffs.map(item => {
   return `
     <div class="payoff-row-compact">
       <div class="payoff-row-main">
-        <strong>${item.name || "Payoff Item"}</strong>
-        <span>${category}${item.source === "planner" ? " · Managed by Planner" : ""}</span>
+        <strong>${escapeWorthItHtml(item.name || "Payoff Item")}</strong>
+        <span>${escapeWorthItHtml(category)}${item.source === "planner" ? " · Managed by Planner" : ""}</span>
       </div>
 
       <div class="payoff-row-stat">

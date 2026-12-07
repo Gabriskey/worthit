@@ -636,21 +636,11 @@ function renderAccountDetail(){
     r.toId === selectedAccountId
   );
 
-  const income = accountRecords
-    .filter(r => r.type === 'income')
-    .reduce((s, r) => s + Number(r.amount || 0), 0);
-
-  const expense = accountRecords
-    .filter(r => r.type === 'expense')
-    .reduce((s, r) => s + Number(r.amount || 0), 0);
-
   document.getElementById('accountDetailTitle').innerHTML =
   `<span class="account-dot" style="background:${selected.color}"></span>${escapeHtml(selected.name)}`;
   document.getElementById('accountDetailRecordsTitle').textContent = `📋 ${selected.name} Records`;
   document.getElementById('detailBalance').textContent = money(accountBalance(selected.id));
   document.getElementById('detailRecords').textContent = accountRecords.length;
-  document.getElementById('detailIncome').textContent = money(income);
-  document.getElementById('detailExpense').textContent = money(expense);
 
   const filter = document.getElementById('detailRecordFilter').value;
 

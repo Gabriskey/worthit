@@ -177,7 +177,7 @@ function initializeAuthShell() {
 
     accountButton.innerHTML =
       `
-        <span>${label}</span>
+        <span></span>
 
         <span
           class="worthit-shell__account-chevron"
@@ -193,8 +193,8 @@ accountMenu.innerHTML =
     <div
       class="worthit-shell__account-info"
     >
-      <strong>${label}</strong>
-      <span>${user.email || ""}</span>
+      <strong></strong>
+      <span></span>
     </div>
 
     <div
@@ -227,6 +227,10 @@ accountMenu.innerHTML =
     </button>
   `;
 
+
+    accountButton.querySelector("span").textContent = label;
+    accountMenu.querySelector(".worthit-shell__account-info strong").textContent = label;
+    accountMenu.querySelector(".worthit-shell__account-info span").textContent = user.email || "";
 
     accountButton.onclick =
       event => {

@@ -3125,3 +3125,10 @@ select,
   background: rgba(239, 68, 68, 0.18) !important;
   color: #ef4444 !important;
 }
+
+@media (max-width: 900px) {
+  .wishlist-table-header,
+  .wishlist-table-row {
+    grid-template-columns: 1fr;
+  }
+}

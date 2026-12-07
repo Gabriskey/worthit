@@ -337,7 +337,7 @@ function getCollectionOptionsMarkup(selectedCollectionId = "", includeUnassigned
 
   const options = collections.map(collection => `
     <option value="${collection.id}" ${collection.id === selectedCollectionId ? "selected" : ""}>
-      ${collection.symbol} ${cap(collection.name)}
+      ${escapeWorthItHtml(collection.symbol)} ${escapeWorthItHtml(cap(collection.name))}
     </option>
   `)
 
@@ -362,7 +362,7 @@ function populateWishlistCollectionsSelect() {
     <option value="">No wishlist (optional)</option>
     ${collections.map(collection => `
     <option value="${collection.id}">
-      ${collection.symbol} ${cap(collection.name)}
+      ${escapeWorthItHtml(collection.symbol)} ${escapeWorthItHtml(cap(collection.name))}
     </option>
     `).join("")}
   `
@@ -379,7 +379,7 @@ function populateWishlistCollectionFilter() {
     <option value="${UNASSIGNED_COLLECTION_FILTER}">Unassigned</option>
     ${collections.map(collection => `
       <option value="${collection.id}">
-        ${collection.symbol} ${cap(collection.name)}
+        ${escapeWorthItHtml(collection.symbol)} ${escapeWorthItHtml(cap(collection.name))}
       </option>
     `).join("")}
   `
@@ -841,7 +841,7 @@ function openMoveWishlistItemModal(itemId) {
       .filter(collection => collection.id !== item.collectionId)
       .map(collection => `
         <option value="${collection.id}">
-          ${collection.symbol} ${cap(collection.name)}
+          ${escapeWorthItHtml(collection.symbol)} ${escapeWorthItHtml(cap(collection.name))}
         </option>
       `).join("")
 
@@ -998,7 +998,7 @@ function updateWishlistToolbar() {
   if (wishlistFilterState.collectionId === UNASSIGNED_COLLECTION_FILTER) {
     activeParts.push("Wishlist: <strong>Unassigned</strong>")
   } else if (wishlistFilterState.collectionId && wishlistFilterState.collectionId !== "all") {
-    activeParts.push(`Wishlist: <strong>${cap(getCollectionName(wishlistFilterState.collectionId))}</strong>`)
+    activeParts.push(`Wishlist: <strong>${escapeWorthItHtml(cap(getCollectionName(wishlistFilterState.collectionId)))}</strong>`)
   }
 
   activeParts.push(`View: <strong>${cap(wishlistViewState.displayStyle)}</strong>`)
@@ -1220,7 +1220,7 @@ function renderWishlistCollections(items) {
         >
           <div class="wishlist-collection-main">
             <div>
-              <div class="wishlist-collection-name">${cap(collection.name)}</div>
+              <div class="wishlist-collection-name">${escapeWorthItHtml(cap(collection.name))}</div>
               <div class="wishlist-collection-meta">
                 open wishes ${stats.count}
               </div>
@@ -1230,7 +1230,7 @@ function renderWishlistCollections(items) {
             </div>
 
             <div class="wishlist-collection-symbol-wrap">
-              <span class="wishlist-collection-symbol">${collection.symbol}</span>
+              <span class="wishlist-collection-symbol">${escapeWorthItHtml(collection.symbol)}</span>
             </div>
           </div>
         </button>
@@ -1268,7 +1268,7 @@ function renderWishlistCollections(items) {
     return `
       <div class="wishlist-collection-item-card">
         <div>
-          <div class="wishlist-collection-item-name">${item.name}</div>
+          <div class="wishlist-collection-item-name">${escapeWorthItHtml(item.name)}</div>
           <div class="wishlist-collection-item-price">${formatCurrency(item.price)}</div>
           <div style="margin-top:10px;">
             <span class="wishlist-pill ${item.priority}">
@@ -1278,7 +1278,7 @@ function renderWishlistCollections(items) {
         </div>
 
         <div class="wishlist-collection-item-actions">
-        ${item.link ? `<a class="wishlist-link" href="${item.link}" target="_blank" rel="noopener noreferrer">Open Link</a>` : ""}
+        ${item.link ? `<a class="wishlist-link" href="${safeWorthItLink(item.link)}" target="_blank" rel="noopener noreferrer">Open Link</a>` : ""}
         <button class="wishlist-add-btn" type="button" onclick="openMoveWishlistItemModal('${item.id}')">
           Move
         </button>
@@ -1398,7 +1398,7 @@ const isPlanned =
 const safeLink = item.link
   ? `
     <div class="wishlist-link-cell">
-      <a class="wishlist-link" href="${item.link}" target="_blank" rel="noopener noreferrer">Open</a>
+      <a class="wishlist-link" href="${safeWorthItLink(item.link)}" target="_blank" rel="noopener noreferrer">Open</a>
       <button
         class="wishlist-icon-btn"
         type="button"
@@ -1425,7 +1425,7 @@ const safeLink = item.link
         <div>${formatWishlistDateAdded(item)}</div>
 
         <div class="wishlist-editable" contenteditable="true" onblur="updateWishlistItem('${item.id}', 'name', this.innerText)">
-          ${item.name}
+          ${escapeWorthItHtml(item.name)}
         </div>
 
         <div class="wishlist-price-cell wishlist-editable" contenteditable="true" onblur="updateWishlistItem('${item.id}', 'price', this.innerText)">
@@ -1513,7 +1513,7 @@ function renderPurchasedWishlistItems(items = []) {
   list.innerHTML = merged.map(item => `
     <div class="purchased-wishlist-item">
       <div>
-        <strong>${item.name || "Purchased Item"}</strong>
+        <strong>${escapeWorthItHtml(item.name || "Purchased Item")}</strong>
         <span>${formatCurrency(item.price)}</span>
       </div>
 

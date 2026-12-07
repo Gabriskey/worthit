@@ -195,6 +195,22 @@ function cap(s) {
   return s.replace(/\b\w/g, c => c.toUpperCase())
 }
 
+function escapeWorthItHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character])
+}
+
+function safeWorthItLink(value) {
+  const link = String(value || "").trim()
+  try {
+    const url = new URL(link, document.baseURI)
+    return ["http:", "https:"].includes(url.protocol) ? escapeWorthItHtml(link) : "#"
+  } catch {
+    return "#"
+  }
+}
+
 function formatCurrency(value, withSymbol = true) {
   const n = Number(value || 0)
   const formatted = Math.abs(n).toLocaleString("en-PH", {
