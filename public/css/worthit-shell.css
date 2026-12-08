@@ -672,6 +672,16 @@ html[data-theme="dark"] body::after {
   display: grid;
 }
 
+.worthit-cloud-loading.is-error {
+  display: grid;
+}
+
+.worthit-cloud-loading.is-error .worthit-cloud-loading__inner {
+  max-width: 36rem;
+  padding: 24px;
+  text-align: center;
+}
+
 .worthit-cloud-loading__inner {
   display: grid;
   justify-items: center;

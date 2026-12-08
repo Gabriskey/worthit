@@ -201,6 +201,11 @@ function escapeWorthItHtml(value) {
   })[character])
 }
 
+// Insert unquoted inside a double-quoted HTML event attribute.
+function worthItHandlerArg(value) {
+  return escapeWorthItHtml(JSON.stringify(String(value)))
+}
+
 function safeWorthItLink(value) {
   const link = String(value || "").trim()
   try {

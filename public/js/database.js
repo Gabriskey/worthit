@@ -11,10 +11,28 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 import {
-  app
+  app,
+  auth
 } from "./firebase.js";
 
 const db = getFirestore(app);
+const storageSaveQueues = new Map();
+const blockedUserIds = new Set();
+const PREFERENCE_STORAGE_KEYS = new Set([
+  "salary-growth-tracker-ui-v1", "salary-growth-tracker-active-page",
+  "expensepath-ui-v1", "collapsedMonths", "wishlistSortState",
+  "wishlistFilterState", "wishlistViewState"
+]);
+
+function comparableStorageValue(value) {
+  return value == null ? null : typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function assertStorageUser(userId) {
+  if (auth.currentUser?.uid !== userId) {
+    throw new Error("Your signed-in account changed. Please reload before saving.");
+  }
+}
 
 function emitCloudStorageSaved(
   userId,
@@ -110,7 +128,8 @@ async function saveUserStorageKey(
   userId,
   appName,
   storageKey,
-  value
+  value,
+  options = {}
 ) {
   if (!userId) {
     throw new Error(
@@ -145,37 +164,51 @@ async function saveUserStorageKey(
       storageKey
     );
 
+  if (!Object.prototype.hasOwnProperty.call(options, "expectedValue")) {
+    throw new Error("Load the latest cloud data before saving.");
+  }
+
+  const queueKey = JSON.stringify([userId, appName, storageKey]);
+  const previousSave = storageSaveQueues.get(queueKey) || Promise.resolve();
+  const save = previousSave.catch(() => {}).then(async () => {
+    assertStorageUser(userId);
+    if (options.isCurrentSession && !options.isCurrentSession()) throw new Error("Your signed-in account changed. Please reload before saving.");
+    if (blockedUserIds.has(userId)) {
+      window.failWorthItCloudLoading?.("Saving is paused. Reload to load the latest data before continuing.");
+      throw new Error("Saving is paused. Reload to load the latest data.");
+    }
+
 window.dispatchEvent(
   new CustomEvent(
-    "worthit:cloud-saving"
+    "worthit:cloud-saving",
+    { detail: { financial: !PREFERENCE_STORAGE_KEYS.has(storageKey) } }
   )
 );
 
 try {
 
-  await setDoc(
-    appRef,
-    {
-      data: {
-        storage: {
-          [storageKey]: value
-        }
-      },
-
-      updatedAt:
-        serverTimestamp()
-    },
-    {
-      mergeFields: [
-        storageField,
-        "updatedAt"
-      ]
+  await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(appRef);
+    assertStorageUser(userId);
+    if (options.isCurrentSession && !options.isCurrentSession()) throw new Error("Your signed-in account changed. Please reload before saving.");
+    const current = snapshot.exists() ? snapshot.data().data?.storage?.[storageKey] ?? null : null;
+    // A retry of the same completed save is safe.
+    if (comparableStorageValue(current) === comparableStorageValue(value)) return;
+    if (!PREFERENCE_STORAGE_KEYS.has(storageKey) && comparableStorageValue(current) !== comparableStorageValue(options.expectedValue)) {
+      const error = new Error("Newer changes were found. Your last change was not saved to the cloud. Reload to see the latest data before trying again.");
+      error.code = "worthit/conflict";
+      throw error;
     }
-  );
+    transaction.set(appRef, {
+      data: { storage: { [storageKey]: value } },
+      updatedAt: serverTimestamp()
+    }, { mergeFields: [storageField, "updatedAt"] });
+  });
 
   window.dispatchEvent(
     new CustomEvent(
-      "worthit:cloud-saved"
+      "worthit:cloud-saved",
+      { detail: { financial: !PREFERENCE_STORAGE_KEYS.has(storageKey) } }
     )
   );
 
@@ -187,15 +220,30 @@ try {
 
 } catch (error) {
 
+  if (auth.currentUser?.uid === userId && (!options.isCurrentSession || options.isCurrentSession())) {
+    blockedUserIds.add(userId);
+    window.failWorthItCloudLoading?.(error.code === "worthit/conflict"
+      ? error.message
+      : "Your last change could not be saved to the cloud. Saving is paused. Please check your connection and reload before continuing.");
+  }
+
   window.dispatchEvent(
     new CustomEvent(
-      "worthit:cloud-error"
+      "worthit:cloud-error",
+      { detail: { financial: !PREFERENCE_STORAGE_KEYS.has(storageKey) } }
     )
   );
 
   throw error;
 
 }
+  });
+  storageSaveQueues.set(queueKey, save);
+  try {
+    return await save;
+  } finally {
+    if (storageSaveQueues.get(queueKey) === save) storageSaveQueues.delete(queueKey);
+  }
 }
 
 async function loadUserStorageKey(
@@ -373,7 +421,9 @@ async function runUserStorageRestoreTransaction(
 
   const uniqueAppNames = [...new Set(appNames)];
 
-  return runTransaction(db, async transaction => {
+  window.dispatchEvent(new CustomEvent("worthit:cloud-saving", { detail: { financial: true } }));
+  try {
+  const outcome = await runTransaction(db, async transaction => {
     const appRefs = new Map(
       uniqueAppNames.map(appName => [
         appName,
@@ -430,6 +480,12 @@ async function runUserStorageRestoreTransaction(
 
     return result;
   });
+  window.dispatchEvent(new CustomEvent("worthit:cloud-saved", { detail: { financial: true } }));
+  return outcome;
+  } catch (error) {
+    window.dispatchEvent(new CustomEvent("worthit:cloud-error", { detail: { financial: true } }));
+    throw error;
+  }
 }
 
 export {

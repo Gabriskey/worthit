@@ -17,9 +17,77 @@ const SPENDIT_RECORD_KEY =
   "expensepath-records-v1";
 
 let currentUser = null;
+let authEpoch = 0;
+let accountListVersion = 0;
 
 
 let spendItAccounts = [];
+
+function captureAuthSession() {
+  if (!currentUser) {
+    throw new Error("No signed-in user.");
+  }
+
+  return { uid: currentUser.uid, epoch: authEpoch };
+}
+
+function isCurrentAuthSession(session) {
+  return currentUser?.uid === session.uid &&
+    authEpoch === session.epoch;
+}
+
+function assertAuthSession(session) {
+  if (!isCurrentAuthSession(session)) {
+    throw new Error(
+      "Your signed-in account changed. Please try again."
+    );
+  }
+}
+
+async function loadSpendItStorage(session, storageKey) {
+  assertAuthSession(session);
+  const value = await loadUserStorageKey(
+    session.uid, SPENDIT_APP, storageKey
+  );
+  assertAuthSession(session);
+  return value;
+}
+
+async function saveSpendItStorage(session, storageKey, value, expectedValue) {
+  assertAuthSession(session);
+  await saveUserStorageKey(
+    session.uid, SPENDIT_APP, storageKey, value,
+    {
+      expectedValue,
+      isCurrentSession: () => isCurrentAuthSession(session)
+    }
+  );
+  assertAuthSession(session);
+}
+
+function isOwnedEarnItRecord(record, entryId) {
+  return record?.source === "earnit" &&
+    record.earnItEntryId != null &&
+    String(record.earnItEntryId) === String(entryId);
+}
+
+function assertLinkedRecordIds(records, entries) {
+  for (const entry of entries) {
+    const recordId = String(
+      entry.spendItRecordId || `earnit_${entry.id}`
+    );
+
+    if (records.some(record =>
+      record?.id != null &&
+      String(record.id) === recordId &&
+      !isOwnedEarnItRecord(record, entry.id)
+    )) {
+      throw new Error(
+        "The linked Spending record belongs to another entry or is not verified as EarnIt income."
+      );
+    }
+  }
+}
 
 
 function parseStorageArray(value) {
@@ -46,8 +114,8 @@ function parseStorageArray(value) {
   }
 }
 
-function parseStorageArrayForAccountCreation(value) {
-  if (value === null) {
+function parseStorageArrayForMutation(value, label) {
+  if (value === null || value === undefined) {
     return [];
   }
 
@@ -60,17 +128,18 @@ function parseStorageArrayForAccountCreation(value) {
         : value;
   } catch (error) {
     throw new Error(
-      "Could not verify the current Spending accounts."
+      `Could not verify the current Spending ${label}.`
     );
   }
 
   if (!Array.isArray(parsed)) {
     throw new Error(
-      "Could not verify the current Spending accounts."
+      `Could not verify the current Spending ${label}.`
     );
   }
 
-  return parsed;
+  // Keep a native-array load unchanged for the database comparison.
+  return parsed.slice();
 }
 
 function createSpendItAccountId() {
@@ -175,14 +244,17 @@ function renderSpendItAccounts() {
 
 
 async function loadSpendItAccounts(
-  user
+  session
 ) {
+  const version = ++accountListVersion;
   const value =
-    await loadUserStorageKey(
-      user.uid,
-      SPENDIT_APP,
+    await loadSpendItStorage(
+      session,
       SPENDIT_ACCOUNT_KEY
     );
+
+  assertAuthSession(session);
+  if (version !== accountListVersion) return;
 
   spendItAccounts =
     parseStorageArray(value);
@@ -210,27 +282,19 @@ async function createSpendItAccountForEarnIt(
     );
   }
 
-  const userId = currentUser.uid;
-  const rawAccounts = await loadUserStorageKey(
-    userId,
-    SPENDIT_APP,
+  const session = captureAuthSession();
+  const rawAccounts = await loadSpendItStorage(
+    session,
     SPENDIT_ACCOUNT_KEY
   );
+  assertAuthSession(session);
   const accounts =
-    parseStorageArrayForAccountCreation(
-      rawAccounts
+    parseStorageArrayForMutation(
+      rawAccounts, "accounts"
     );
-
-  if (
-    !currentUser ||
-    currentUser.uid !== userId
-  ) {
-    throw new Error(
-      "Your signed-in account changed. Please try again."
-    );
-  }
 
   if (accounts.length) {
+    accountListVersion += 1;
     spendItAccounts = accounts;
     renderSpendItAccounts();
     return accounts[0];
@@ -246,13 +310,15 @@ async function createSpendItAccountForEarnIt(
 
   accounts.push(account);
 
-  await saveUserStorageKey(
-    userId,
-    SPENDIT_APP,
+  await saveSpendItStorage(
+    session,
     SPENDIT_ACCOUNT_KEY,
-    JSON.stringify(accounts)
+    JSON.stringify(accounts),
+    rawAccounts
   );
 
+  assertAuthSession(session);
+  accountListVersion += 1;
   spendItAccounts = accounts;
   renderSpendItAccounts();
 
@@ -280,39 +346,35 @@ async function syncEarnItEntryToSpendIt(
     );
   }
 
+  const session = captureAuthSession();
   const rawRecords =
-    await loadUserStorageKey(
-      currentUser.uid,
-      SPENDIT_APP,
+    await loadSpendItStorage(
+      session,
       SPENDIT_RECORD_KEY
     );
 
-  let records =
-    parseStorageArray(
-      rawRecords
+  assertAuthSession(session);
+  const records =
+    parseStorageArrayForMutation(
+      rawRecords, "records"
     );
 
-  const recordId =
-    entry.spendItRecordId ||
-    `earnit_${entry.id}`;
+  assertLinkedRecordIds(records, [entry]);
 
   const existingIndex =
     records.findIndex(
       record =>
-        String(record.id) ===
-          String(recordId) ||
-        (
-          record.source === "earnit" &&
-          String(
-            record.earnItEntryId
-          ) === String(entry.id)
-        )
+        isOwnedEarnItRecord(record, entry.id)
     );
 
   const existingRecord =
     existingIndex >= 0
       ? records[existingIndex]
       : null;
+
+  const recordId =
+    existingRecord?.id ??
+    (entry.spendItRecordId || `earnit_${entry.id}`);
 
   const now =
     Date.now();
@@ -372,13 +434,14 @@ async function syncEarnItEntryToSpendIt(
     );
   }
 
-  await saveUserStorageKey(
-    currentUser.uid,
-    SPENDIT_APP,
+  await saveSpendItStorage(
+    session,
     SPENDIT_RECORD_KEY,
-    JSON.stringify(records)
+    JSON.stringify(records),
+    rawRecords
   );
 
+  assertAuthSession(session);
   return spendItRecord;
 }
 
@@ -392,6 +455,7 @@ async function renameEarnItCompanyInSpendIt(
     );
   }
 
+  const session = captureAuthSession();
   const safeEntries =
     Array.isArray(earnItEntries)
       ? earnItEntries.filter(
@@ -410,28 +474,19 @@ async function renameEarnItCompanyInSpendIt(
       )
     );
 
-  const recordIds =
-    new Set(
-      safeEntries.map(
-        entry => String(
-          entry.spendItRecordId ||
-          `earnit_${entry.id}`
-        )
-      )
-    );
-
   const rawRecords =
-    await loadUserStorageKey(
-      currentUser.uid,
-      SPENDIT_APP,
+    await loadSpendItStorage(
+      session,
       SPENDIT_RECORD_KEY
     );
 
+  assertAuthSession(session);
   const records =
-    parseStorageArray(
-      rawRecords
+    parseStorageArrayForMutation(
+      rawRecords, "records"
     );
 
+  assertLinkedRecordIds(records, safeEntries);
   let updatedCount = 0;
 
   const nextRecords =
@@ -446,11 +501,6 @@ async function renameEarnItCompanyInSpendIt(
         return record;
       }
 
-      const matchesRecordId =
-        recordIds.has(
-          String(record.id || "")
-        );
-
       const matchesEntryId =
         entryIds.has(
           String(
@@ -460,7 +510,6 @@ async function renameEarnItCompanyInSpendIt(
         );
 
       if (
-        !matchesRecordId &&
         !matchesEntryId
       ) {
         return record;
@@ -484,13 +533,14 @@ async function renameEarnItCompanyInSpendIt(
     return 0;
   }
 
-  await saveUserStorageKey(
-    currentUser.uid,
-    SPENDIT_APP,
+  await saveSpendItStorage(
+    session,
     SPENDIT_RECORD_KEY,
-    JSON.stringify(nextRecords)
+    JSON.stringify(nextRecords),
+    rawRecords
   );
 
+  assertAuthSession(session);
   return updatedCount;
 }
 
@@ -509,35 +559,25 @@ async function deleteEarnItEntryFromSpendIt(
     );
   }
 
+  const session = captureAuthSession();
   const rawRecords =
-    await loadUserStorageKey(
-      currentUser.uid,
-      SPENDIT_APP,
+    await loadSpendItStorage(
+      session,
       SPENDIT_RECORD_KEY
     );
 
+  assertAuthSession(session);
   const records =
-    parseStorageArray(
-      rawRecords
+    parseStorageArrayForMutation(
+      rawRecords, "records"
     );
 
-  const recordId =
-    entry.spendItRecordId ||
-    `earnit_${entry.id}`;
+  assertLinkedRecordIds(records, [entry]);
 
   const nextRecords =
     records.filter(
       record =>
-        !(
-          String(record.id) ===
-            String(recordId) ||
-          (
-            record.source === "earnit" &&
-            String(
-              record.earnItEntryId
-            ) === String(entry.id)
-          )
-        )
+        !isOwnedEarnItRecord(record, entry.id)
     );
 
   /*
@@ -552,13 +592,14 @@ async function deleteEarnItEntryFromSpendIt(
     return false;
   }
 
-  await saveUserStorageKey(
-    currentUser.uid,
-    SPENDIT_APP,
+  await saveSpendItStorage(
+    session,
     SPENDIT_RECORD_KEY,
-    JSON.stringify(nextRecords)
+    JSON.stringify(nextRecords),
+    rawRecords
   );
 
+  assertAuthSession(session);
   return true;
 }
 
@@ -571,9 +612,10 @@ async function deleteAllEarnItEntriesFromSpendIt(
     );
   }
 
+  const session = captureAuthSession();
   const safeEntries =
     Array.isArray(earnItEntries)
-      ? earnItEntries
+      ? earnItEntries.filter(entry => entry?.id)
       : [];
 
   if (!safeEntries.length) {
@@ -591,34 +633,19 @@ async function deleteAllEarnItEntriesFromSpendIt(
         .filter(Boolean)
     );
 
-  const recordIds =
-    new Set(
-      safeEntries
-        .map(entry => {
-          if (!entry?.id) {
-            return "";
-          }
-
-          return String(
-            entry.spendItRecordId ||
-            `earnit_${entry.id}`
-          );
-        })
-        .filter(Boolean)
-    );
-
   const rawRecords =
-    await loadUserStorageKey(
-      currentUser.uid,
-      SPENDIT_APP,
+    await loadSpendItStorage(
+      session,
       SPENDIT_RECORD_KEY
     );
 
+  assertAuthSession(session);
   const records =
-    parseStorageArray(
-      rawRecords
+    parseStorageArrayForMutation(
+      rawRecords, "records"
     );
 
+  assertLinkedRecordIds(records, safeEntries);
   const nextRecords =
     records.filter(record => {
 
@@ -627,7 +654,7 @@ async function deleteAllEarnItEntriesFromSpendIt(
         SpendIt records.
       */
       if (
-        record.source !== "earnit"
+        record?.source !== "earnit"
       ) {
         return true;
       }
@@ -640,17 +667,7 @@ async function deleteAllEarnItEntriesFromSpendIt(
           )
         );
 
-      const matchesRecordId =
-        recordIds.has(
-          String(
-            record.id || ""
-          )
-        );
-
-      return !(
-        matchesEntryId ||
-        matchesRecordId
-      );
+      return !matchesEntryId;
     });
 
   const deletedCount =
@@ -661,35 +678,38 @@ async function deleteAllEarnItEntriesFromSpendIt(
     return 0;
   }
 
-  await saveUserStorageKey(
-    currentUser.uid,
-    SPENDIT_APP,
+  await saveSpendItStorage(
+    session,
     SPENDIT_RECORD_KEY,
-    JSON.stringify(nextRecords)
+    JSON.stringify(nextRecords),
+    rawRecords
   );
 
+  assertAuthSession(session);
   return deletedCount;
 }
 
 watchAuthState(async user => {
 
+  authEpoch += 1;
   currentUser = user;
 
   spendItAccounts = [];
+  renderSpendItAccounts();
 
 
   if (!user) {
-    renderSpendItAccounts();
-
     return;
   }
 
-
+  const session = captureAuthSession();
   try {
     await loadSpendItAccounts(
-      user
+      session
     );
   } catch (error) {
+    if (!isCurrentAuthSession(session)) return;
+
     console.error(
       "Could not load SpendIt accounts into EarnIt:",
       error

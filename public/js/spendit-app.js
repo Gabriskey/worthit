@@ -26,6 +26,7 @@ let calculatorCurrentInput = '';
 let calculatorPendingOperator = '';
 let calculatorWaitingForOperand = false;
 let calculatorJustCalculated = false;
+let calculatorError = '';
 let currentPageId = ui.currentPageId || 'dashboardPage';
 let editingRecordId = null;
 let selectedBankPresetName = '';
@@ -616,10 +617,10 @@ function renderRecords(){
       <div class="record-icon" style="background:${cat.color}">${cat.icon}</div>
       <div><div class="record-title">${escapeHtml(title)}</div><div class="record-meta">${escapeHtml(r.subcategory || r.category || 'Transfer')} · ${escapeHtml(meta)}</div></div>
       <div>
-  <div class="record-amount ${amountClass}">${sign}${money(r.amount)}</div>
+  <div class="record-amount ${escapeHtml(amountClass)}">${sign}${money(r.amount)}</div>
 <div class="record-actions">
-  <button class="record-edit-btn" type="button" onclick="${r.type === 'transfer' ? `editTransfer('${r.id}')` : `editRecord('${r.id}')`}" title="Edit">✎</button>
-  <button class="record-delete-btn" type="button" onclick="deleteRecord('${r.id}')" title="Delete">🗑</button>
+  <button class="record-edit-btn" type="button" onclick="${r.type === 'transfer' ? `editTransfer(${spendItHandlerArg(r.id)})` : `editRecord(${spendItHandlerArg(r.id)})`}" title="Edit">✎</button>
+  <button class="record-delete-btn" type="button" onclick="deleteRecord(${spendItHandlerArg(r.id)})" title="Delete">🗑</button>
 </div>
 </div>
     </div>`;
@@ -637,7 +638,7 @@ function renderAccountDetail(){
   );
 
   document.getElementById('accountDetailTitle').innerHTML =
-  `<span class="account-dot" style="background:${selected.color}"></span>${escapeHtml(selected.name)}`;
+  `<span class="account-dot" style="background:${safeSpendItAccountColor(selected.color)}"></span>${escapeHtml(selected.name)}`;
   document.getElementById('accountDetailRecordsTitle').textContent = `📋 ${selected.name} Records`;
   document.getElementById('detailBalance').textContent = money(accountBalance(selected.id));
   document.getElementById('detailRecords').textContent = accountRecords.length;
@@ -683,10 +684,10 @@ function renderAccountDetail(){
         <div class="record-meta">${escapeHtml(r.subcategory || r.category || 'Transfer')} · ${escapeHtml(meta)}</div>
       </div>
       <div>
-  <div class="record-amount ${amountClass}">${sign}${money(r.amount)}</div>
+  <div class="record-amount ${escapeHtml(amountClass)}">${sign}${money(r.amount)}</div>
 <div class="record-actions">
-  <button class="record-edit-btn" type="button" onclick="${r.type === 'transfer' ? `editTransfer('${r.id}')` : `editRecord('${r.id}')`}" title="Edit">✎</button>
-  <button class="record-delete-btn" type="button" onclick="deleteRecord('${r.id}')" title="Delete">🗑</button>
+  <button class="record-edit-btn" type="button" onclick="${r.type === 'transfer' ? `editTransfer(${spendItHandlerArg(r.id)})` : `editRecord(${spendItHandlerArg(r.id)})`}" title="Edit">✎</button>
+  <button class="record-delete-btn" type="button" onclick="deleteRecord(${spendItHandlerArg(r.id)})" title="Delete">🗑</button>
 </div>
 </div>
     </div>`;
@@ -1237,16 +1238,16 @@ if (!accounts.length) {
     const toggleLabel = `${isEnabled ? 'Hide' : 'Show'} ${account.name}`;
 
     return `
-<div class="dashboard-account-card${presetClass} ${isEnabled ? 'active' : ''}"${presetStyle} role="button" tabindex="0" onclick="openAccountPage('${account.id}')" onkeydown="if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAccountPage('${account.id}'); }">
+<div class="dashboard-account-card${presetClass} ${isEnabled ? 'active' : ''}"${presetStyle} role="button" tabindex="0" onclick="openAccountPage(${spendItHandlerArg(account.id)})" onkeydown="if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAccountPage(${spendItHandlerArg(account.id)}); }">
       <div class="dashboard-account-top">
         <div>
           <div class="dashboard-account-name">
-            <span class="account-dot" style="background:${account.color}"></span>
+            <span class="account-dot" style="background:${safeSpendItAccountColor(account.color)}"></span>
             ${escapeHtml(account.name)}
           </div>
           <div class="dashboard-account-type">${escapeHtml(formatAccountType(account.type))}</div>
         </div>
-        <button class="btn account-toggle-btn${eyeUsesLightIcon ? ' light-icon' : ''}" type="button" title="${escapeHtml(toggleLabel)}" aria-label="${escapeHtml(toggleLabel)}" onclick="event.stopPropagation(); toggleAccountForReports('${account.id}')">
+        <button class="btn account-toggle-btn${eyeUsesLightIcon ? ' light-icon' : ''}" type="button" title="${escapeHtml(toggleLabel)}" aria-label="${escapeHtml(toggleLabel)}" onclick="event.stopPropagation(); toggleAccountForReports(${spendItHandlerArg(account.id)})">
           <img src="../earnit/assets/${isEnabled ? 'eye_open.png' : 'eye_closed.png'}" alt="" class="account-eye-icon">
         </button>
       </div>
@@ -2213,8 +2214,18 @@ function chooseCategory(category, subcategory = ''){
   closeCategoryPicker();
 }
 
+// Spending does not load shared.js. Keep event arguments self-contained here.
+function spendItHandlerArg(value){
+  return escapeHtml(JSON.stringify(String(value)));
+}
+
+function safeSpendItAccountColor(value){
+  const color = String(value || '').trim();
+  return /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color) ? color : '#24e384';
+}
+
 function accountColor(account){
-  return account?.color || '#24e384';
+  return safeSpendItAccountColor(account?.color);
 }
 
 function formatAccountType(type){
@@ -2338,7 +2349,7 @@ function renderTransferAccountPickers(){
 
 function populateAccountSelects(){
   const accountOptions = accounts
-    .map(a => `<option value="${a.id}">${escapeHtml(a.name)} · ${escapeHtml(formatAccountType(a.type))}</option>`)
+    .map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} · ${escapeHtml(formatAccountType(a.type))}</option>`)
     .join('');
 
   ['recordAccount','recordFromAccount'].forEach(id => {
@@ -2500,7 +2511,10 @@ function insertAdjustedBalance(){
   const selected = accounts.find(a => a.id === selectedAccountId);
   if (!selected) return;
 
-  const wantedBalance = Number(adjustBalanceInput.value || 0);
+  const wantedBalance = parseSpendItNumber(adjustBalanceInput.value);
+  if (!Number.isFinite(wantedBalance)) {
+    return window.WorthItModal.notice('Enter a finite balance.');
+  }
 
   if (balanceAdjustMode === 'initial') {
     selected.initial = wantedBalance;
@@ -2508,6 +2522,9 @@ function insertAdjustedBalance(){
   } else {
     const currentBalance = accountBalance(selected.id);
     const difference = wantedBalance - currentBalance;
+    if (!Number.isFinite(difference)) {
+      return window.WorthItModal.notice('Balance adjustment must be a finite amount.');
+    }
 
     if (difference !== 0) {
       records.unshift({
@@ -2552,9 +2569,13 @@ document.getElementById('accountForm').addEventListener('submit', e => {
 const accountData = {
   name: accountName.value.trim(),
   type: accountType.value,
-  initial: Number(accountInitial.value || 0),
+  initial: parseSpendItNumber(accountInitial.value),
   color: accountColor.value
 };
+
+if (!Number.isFinite(accountData.initial)) {
+  return window.WorthItModal.notice('Enter a finite initial balance.');
+}
 
 const selectedPreset = findBankPreset(selectedBankPresetName);
 
@@ -2671,30 +2692,54 @@ updateCategoryPickerButton();
   updateAmountPreview();
 }
 
+function parseSpendItNumber(value){
+  const text = String(value ?? '').trim();
+  if (!text) return 0;
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return NaN;
+  return Number(text);
+}
+
 function resetAmountCalculator(){
   calculatorAccumulator = null;
   calculatorCurrentInput = '';
   calculatorPendingOperator = '';
   calculatorWaitingForOperand = false;
   calculatorJustCalculated = false;
+  calculatorError = '';
 }
 
 function setAmountCalculatorValue(value){
   resetAmountCalculator();
-  calculatorCurrentInput = String(Number(value) || 0);
+  calculatorCurrentInput = String(parseSpendItNumber(value));
 }
 
 function formatCalculatorValue(value){
-  if (!Number.isFinite(value)) return '0';
+  if (!Number.isFinite(value)) return '';
   return String(Number(value.toFixed(2)));
 }
 
+function setCalculatorError(message){
+  calculatorError = `${message} Press AC to clear and try again.`;
+  updateAmountPreview();
+  return NaN;
+}
+
 function calculatePendingOperation(left, operator, right){
-  if (operator === '+') return left + right;
-  if (operator === '-') return left - right;
-  if (operator === '*') return left * right;
-  if (operator === '/') return right === 0 ? 0 : left / right;
-  return right;
+  if (!Number.isFinite(left) || !Number.isFinite(right)) {
+    return setCalculatorError('Enter a finite amount.');
+  }
+  if (operator === '/' && right === 0) {
+    return setCalculatorError('Cannot divide by zero.');
+  }
+  let result = right;
+  if (operator === '+') result = left + right;
+  if (operator === '-') result = left - right;
+  if (operator === '*') result = left * right;
+  if (operator === '/') result = left / right;
+  if (!Number.isFinite(result)) {
+    return setCalculatorError('Calculation result is too large or invalid.');
+  }
+  return result;
 }
 
 function calculatorOperatorSymbol(operator){
@@ -2704,14 +2749,23 @@ function calculatorOperatorSymbol(operator){
 }
 
 function currentCalculatorValue(){
-  if (calculatorCurrentInput && calculatorCurrentInput !== '.') {
-    return Number(calculatorCurrentInput);
+  if (calculatorCurrentInput) {
+    return parseSpendItNumber(calculatorCurrentInput);
   }
 
   return calculatorAccumulator ?? 0;
 }
 
 function updateAmountPreview(){
+  if (!calculatorError && !Number.isFinite(currentCalculatorValue())) {
+    calculatorError = 'Enter a finite amount. Press AC to clear and try again.';
+  }
+  if (calculatorError) {
+    recordAmount.value = '';
+    amountPreview.textContent = 'Error';
+    calculatorStatus.textContent = calculatorError;
+    return;
+  }
   let prefix = '+';
 
   if (recordType === 'expense') prefix = '-';
@@ -2729,15 +2783,17 @@ function updateAmountPreview(){
 }
 
 function calculateAmount(){
+  updateAmountPreview();
+  if (calculatorError) return false;
   if (calculatorPendingOperator && calculatorAccumulator !== null) {
     if (!calculatorWaitingForOperand && calculatorCurrentInput !== '') {
-      calculatorCurrentInput = formatCalculatorValue(
-        calculatePendingOperation(
-          calculatorAccumulator,
-          calculatorPendingOperator,
-          Number(calculatorCurrentInput)
-        )
+      const result = calculatePendingOperation(
+        calculatorAccumulator,
+        calculatorPendingOperator,
+        currentCalculatorValue()
       );
+      if (calculatorError) return false;
+      calculatorCurrentInput = formatCalculatorValue(result);
     } else {
       calculatorCurrentInput = formatCalculatorValue(calculatorAccumulator);
     }
@@ -2749,6 +2805,7 @@ function calculateAmount(){
 
   calculatorJustCalculated = true;
   updateAmountPreview();
+  return !calculatorError;
 }
 
 function buildNumpad(){
@@ -2759,6 +2816,7 @@ function buildNumpad(){
 }
 
 function pressNum(key){
+  if (calculatorError) return;
   if (key === '⌫') {
     if (!calculatorWaitingForOperand) {
       calculatorCurrentInput = calculatorCurrentInput.slice(0, -1);
@@ -2787,6 +2845,7 @@ function pressNum(key){
         calculatorPendingOperator,
         currentValue
       );
+      if (calculatorError) return;
     } else {
       calculatorAccumulator = currentValue;
     }
@@ -2825,9 +2884,15 @@ function clearNum(){
 document.getElementById('recordForm').addEventListener('submit', e => {
   e.preventDefault();
 
-  calculateAmount();
+  if (!calculateAmount()) {
+    return window.WorthItModal.notice(calculatorError);
+  }
 
-  const amount = Number(recordAmount.value || 0);
+  const amount = parseSpendItNumber(recordAmount.value);
+
+  if (!Number.isFinite(amount)) {
+    return window.WorthItModal.notice('Enter a finite amount greater than 0.');
+  }
 
   if (amount <= 0) {
     return window.WorthItModal.notice(

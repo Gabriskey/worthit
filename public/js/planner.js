@@ -26,6 +26,10 @@ let plannerPurchasedSpendItContext = null
 let plannerPurchasedSpendItLookupFailed = false
 let plannerPurchasedSpendItLookupInFlight = false
 
+function createPlannerEntryId() {
+  return `planner_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+}
+
 function normalizePlannerLink(value) {
   let link = String(value || "").trim()
 
@@ -252,7 +256,7 @@ visibleMonths.forEach(m=>{
     `
   } else {
     entries.forEach((e,i)=>{
-const p=e.priority||"LOW"
+const p=["LOW", "MEDIUM", "HIGH"].includes(e.priority) ? e.priority : "LOW"
 const dueStatus = getDueStatus(e.date)
 const linkedWishlistItem = findWishlistItemByPlannerEntry(e)
 
@@ -300,7 +304,7 @@ rows+=`
 onblur="updateField('${m}',${i},'label',this.textContent)">${escapeWorthItHtml(e.label||"")}</td>
 
 <td class="amount-cell" tabindex="0" onclick="handleSelect(this)" ondblclick="enableEdit(this)"
-onblur="updateField('${m}',${i},'amount',this.textContent)">${e.amount||""}</td>
+onblur="updateField('${m}',${i},'amount',this.textContent)">${escapeWorthItHtml(e.amount||"")}</td>
 <td tabindex="0" class="priority-cell priority-${p}"
 onclick="cyclePriority('${m}',${i})">${p}</td>
 
@@ -384,15 +388,22 @@ onclick="cyclePriority('${m}',${i})">${p}</td>
 
     requestAnimationFrame(runTotalsAnimation)
 }
+function parsePlannerNumber(value, emptyValue = NaN) {
+  const text = String(value ?? "").trim()
+  if (!text) return emptyValue
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return NaN
+  return Number(text)
+}
+
 function updateField(m, i, f, v) {
   const d = loadData()
   if (!d[m] || !d[m][i]) return
 
   if (f === "amount") {
-    const n = parseFloat(String(v).replace(/[^\d.-]/g, ""))
+    const n = parsePlannerNumber(v)
 
-    if (isNaN(n) || n <= 0) {
-      showToast("Amount must be greater than 0.")
+    if (!Number.isFinite(n) || n <= 0) {
+      showToast("Enter a finite amount greater than 0.")
       render()
       return
     }
@@ -446,7 +457,7 @@ function cyclePriority(m,i){
 function addMonth(m){
   const d=loadData()
   if(!d[m]) d[m]=[]
-d[m].push({label:"",amount:0,date:null,link:"",priority:"LOW"})
+d[m].push({id:createPlannerEntryId(),label:"",amount:0,date:null,link:"",priority:"LOW"})
   saveData(d)
   render()
 }
@@ -468,7 +479,7 @@ function addGlobal(){
   const amountInput = document.getElementById("gAmount")
 
   const l = cap(labelInput.value.trim())
-  const a = parseFloat(amountInput.value)
+  const a = parsePlannerNumber(amountInput.value)
   const s = [...monthChecks.querySelectorAll("input:checked")].map(c => c.value)
 
   labelInput.classList.remove("invalid")
@@ -482,7 +493,7 @@ function addGlobal(){
     hasError = true
   }
 
-  if(isNaN(a) || a <= 0){
+  if(!Number.isFinite(a) || a <= 0){
     amountInput.classList.add("invalid")
     hasError = true
   }
@@ -494,8 +505,8 @@ function addGlobal(){
 
   if(hasError){
     showToast(
-      a <= 0
-        ? "Amount must be greater than 0."
+      !Number.isFinite(a) || a <= 0
+        ? "Enter a finite amount greater than 0."
         : "Please enter a label, amount, and select at least one month"
     )
     return
@@ -504,7 +515,7 @@ function addGlobal(){
   const d=loadData()
   s.forEach(m=>{
     if(!d[m]) d[m]=[]
-    d[m].push({label:l,amount:a,date:null,link:"",priority:"LOW"})
+    d[m].push({id:createPlannerEntryId(),label:l,amount:a,date:null,link:"",priority:"LOW"})
   })
 
   saveData(d)
@@ -524,9 +535,9 @@ function addMonthly() {
   const installmentTotalInput = document.getElementById("gInstallmentTotal")
 
   const label = cap(labelInput.value.trim())
-  const amount = parseFloat(amountInput.value)
-  const day = parseInt(dayInput.value)
-  const installmentTotal = Number(installmentTotalInput?.value || 0)
+  const amount = parsePlannerNumber(amountInput.value)
+  const day = parsePlannerNumber(dayInput.value)
+  const installmentTotal = parsePlannerNumber(installmentTotalInput?.value, 0)
 
   const selectedMonths = [...monthChecks.querySelectorAll("input:checked")]
     .map(c => c.value)
@@ -535,6 +546,7 @@ function addMonthly() {
   labelInput.classList.remove("invalid")
   amountInput.classList.remove("invalid")
   dayInput.classList.remove("invalid")
+  installmentTotalInput?.classList.remove("invalid")
   monthChecks.classList.remove("invalid")
 
   let hasError = false
@@ -544,12 +556,12 @@ function addMonthly() {
     hasError = true
   }
 
-  if (isNaN(amount) || amount <= 0) {
+  if (!Number.isFinite(amount) || amount <= 0) {
     amountInput.classList.add("invalid")
     hasError = true
   }
 
-  if (!day || day < 1 || day > 31) {
+  if (!Number.isInteger(day) || day < 1 || day > 31) {
     dayInput.classList.add("invalid")
     hasError = true
   }
@@ -559,22 +571,43 @@ function addMonthly() {
     hasError = true
   }
 
+  if (!Number.isFinite(installmentTotal) || installmentTotal < 0) {
+    installmentTotalInput?.classList.add("invalid")
+    hasError = true
+  }
+
   if (hasError) {
     showToast(
-      amount <= 0
-        ? "Amount must be greater than 0."
-        : "Please fill all fields correctly"
+      !Number.isFinite(amount) || amount <= 0
+        ? "Enter a finite amount greater than 0."
+        : !Number.isInteger(day) || day < 1 || day > 31
+        ? "Due day must be a whole number from 1 to 31."
+        : !Number.isFinite(installmentTotal) || installmentTotal < 0
+        ? "Installment total must be a finite number of 0 or more."
+        : "Please enter a label and select at least one month."
     )
+    return
+  }
+
+  // Check every selected month before creating any entries; never clamp dates.
+  const year = new Date().getFullYear()
+  const invalidMonth = selectedMonths.find(month => {
+    const monthIndex = months.indexOf(month)
+    return monthIndex < 0 || day > new Date(year, monthIndex + 1, 0).getDate()
+  })
+  if (invalidMonth !== undefined) {
+    dayInput.classList.add("invalid")
+    showToast(`Day ${day} is not valid for ${invalidMonth} ${year}. Choose another day or deselect that month. Nothing was added.`)
     return
   }
 
   const data = loadData()
 
+  const installmentSeriesId = `installment_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
   selectedMonths.forEach(month => {
     if (!data[month]) data[month] = []
 
     // create date string YYYY-MM-DD
-    const year = new Date().getFullYear()
     const monthIndex = months.indexOf(month) + 1
     const formattedMonth = String(monthIndex).padStart(2, "0")
     const formattedDay = String(day).padStart(2, "0")
@@ -582,12 +615,14 @@ function addMonthly() {
     const dateStr = `${year}-${formattedMonth}-${formattedDay}`
 
 data[month].push({
+  id: createPlannerEntryId(),
   label: label,
   amount: amount,
   date: dateStr,
   link: "",
   priority: "LOW",
   recurring: true,
+  installmentSeriesId,
   installmentTotal: installmentTotal
 })
   })
@@ -623,12 +658,17 @@ function getPlannerPurchaseTarget() {
 
   if (!Array.isArray(entries)) return null
 
+  const legacyMatches = !plannerPurchaseTarget.itemId && plannerPurchaseTarget.item
+    ? entries.map((item, index) => ({ item, index })).filter(({ item }) =>
+      !item.id && JSON.stringify(item) === JSON.stringify(plannerPurchaseTarget.item))
+    : null
   const index = plannerPurchaseTarget.itemId
     ? entries.findIndex(item => String(item?.id) === plannerPurchaseTarget.itemId)
-    : plannerPurchaseTarget.index
+    : legacyMatches ? legacyMatches.length === 1 ? legacyMatches[0].index : -1 : plannerPurchaseTarget.index
   const item = entries[index]
 
   if (!item) return null
+  if (plannerPurchaseTarget.item && JSON.stringify(item) !== JSON.stringify(plannerPurchaseTarget.item)) return null
 
   return {
     data,
@@ -798,7 +838,7 @@ function renderPlannerPurchaseModal() {
         const detail = [record.category, record.subcategory].filter(Boolean).join(" / ")
 
         return `
-          <button class="planner-purchase-record${selected ? " selected" : ""}" type="button" onclick="selectPlannerPurchaseExpense('${escapePlannerPurchaseHtml(record.id)}')">
+          <button class="planner-purchase-record${selected ? " selected" : ""}" type="button" onclick="selectPlannerPurchaseExpense(${worthItHandlerArg(record.id)})">
             <span>${escapePlannerPurchaseHtml(formatPlannerDueDate(record.date))} &middot; ${escapePlannerPurchaseHtml(account?.name || "Unavailable account")}</span>
             <strong>${escapePlannerPurchaseHtml(record.description || record.category || "Expense")} &middot; ${formatCurrency(Number(record.amount || 0))}</strong>
             <small>${escapePlannerPurchaseHtml(detail)}</small>
@@ -905,8 +945,8 @@ async function savePlannerPurchaseExpense() {
   }
 
   try {
-    const result = await window.PlannerSpendItPurchase.createPlannerPurchaseExpense(input)
-    finalizePlannerPurchase(result.recordId, "created")
+    await window.PlannerSpendItPurchase.createPlannerPurchaseExpense(input, { ...plannerPurchaseTarget })
+    finalizePlannerPurchase()
   } catch (error) {
     await window.WorthItModal.notice(error.message || "Could not add the Spending expense. The Planner item is unchanged.")
     setPlannerPurchaseSubmitting(false)
@@ -931,10 +971,13 @@ async function linkExistingPlannerPurchaseExpense() {
   }
 
   try {
-    const record = await window.PlannerSpendItPurchase.verifySpendItPurchaseExpense(
-      plannerPurchaseSelectedRecordId
+    const target = getPlannerPurchaseTarget()
+    if (!target) throw new Error("This Planner item is no longer available.")
+    await window.PlannerSpendItPurchase.verifySpendItPurchaseExpense(
+      plannerPurchaseSelectedRecordId,
+      { ...plannerPurchaseTarget }
     )
-    finalizePlannerPurchase(record.id, "existing")
+    finalizePlannerPurchase()
   } catch (error) {
     await window.WorthItModal.notice(error.message || "Could not link this Spending expense. The Planner item is unchanged.")
     setPlannerPurchaseSubmitting(false)
@@ -950,7 +993,9 @@ function markPlannerPurchased(m, i) {
   plannerPurchaseTarget = {
     month: m,
     index: i,
-    itemId: item.id ? String(item.id) : ""
+    itemId: item.id ? String(item.id) : "",
+    item: JSON.parse(JSON.stringify(item)),
+    purchaseId: String(item.wishlistId || item.id || `purchase_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`)
   }
   plannerPurchaseStep = "choice"
   plannerPurchaseContext = null
@@ -961,51 +1006,14 @@ function markPlannerPurchased(m, i) {
   renderPlannerPurchaseModal()
 }
 
-function finalizePlannerPurchase(spendItRecordId, spendingLinkMode) {
-  const target = getPlannerPurchaseTarget()
-  if (!target) {
-    void window.WorthItModal.notice("This Planner item is no longer available.")
-    closePlannerPurchaseModal(true)
-    return
-  }
-
-  const { data, month, index, item } = target
-
-  addPurchasedItem({
-    id: item.wishlistId || item.id || `${month}_${index}_${Date.now()}`,
-    wishlistId: item.wishlistId || "",
-    plannerEntryId: item.id || "",
-    name: item.label,
-    price: item.amount,
-    source: "planner",
-    purchasedAt: new Date().toISOString(),
-    spendItRecordId,
-    spendingLinkMode
-  })
-
-  if (item.wishlistId) {
-    const wishlistItems = JSON.parse(localStorage.getItem(WISHLIST_KEY) || "[]")
-    const wishlistItem = wishlistItems.find(x => x.id === item.wishlistId)
-
-    if (wishlistItem) {
-      wishlistItem.status = "purchased"
-      wishlistItem.purchasedAt = new Date().toISOString()
-      wishlistItem.plannedMonth = ""
-      wishlistItem.plannedDate = ""
-      wishlistItem.plannerEntryId = ""
-      saveWishlistItemsRaw(wishlistItems)
-    }
-  }
-
-  data[month].splice(index, 1)
-  saveData(data)
+function finalizePlannerPurchase() {
   plannerPurchasedSpendItContext = null
   plannerPurchasedSpendItLookupFailed = false
   plannerPurchaseSubmitting = false
   closePlannerPurchaseModal()
   render()
   renderPlannerPurchasedItems()
-  showToast(`Marked "${item.label || "item"}" as purchased`)
+  showToast("Purchase completed and saved")
 }
 
 function loadPlannerPurchasedSpendItContext(items) {
@@ -1137,7 +1145,7 @@ function renderPlannerPurchasedItems() {
           ${renderPlannerPurchasedSpendItDetails(item, recordsById, accountsById)}
         </div>
 
-        <button class="wishlist-owned-btn" type="button" onclick="removePurchasedItemFromPlanner('${item.id}')">
+        <button class="wishlist-owned-btn" type="button" onclick="removePurchasedItemFromPlanner(${worthItHandlerArg(item.id)})">
           Remove
         </button>
       </div>
@@ -1158,7 +1166,7 @@ function removeExpense(m, i) {
   const item = d[m] && d[m][i]
   if (!item) return
 
-  plannerDeleteTarget = { month: m, index: i }
+  plannerDeleteTarget = { month: m, index: i, item: JSON.parse(JSON.stringify(item)) }
 
   document.getElementById("deleteItemName").textContent = item.label || "this item"
   document.getElementById("deleteModal").style.display = "flex"
@@ -1176,8 +1184,20 @@ function closeDeleteModal() {
 function deletePlannerItem() {
   if (!plannerDeleteTarget) return
 
-  const { month, index } = plannerDeleteTarget
+  const { month } = plannerDeleteTarget
   const data = loadData()
+  let index = plannerDeleteTarget.index
+  if (plannerDeleteTarget.item && Array.isArray(data[month])) {
+    const original = plannerDeleteTarget.item
+    const matches = data[month].map((item, index) => ({ item, index })).filter(({ item }) =>
+      original.id ? String(item.id || "") === String(original.id) : !item.id && JSON.stringify(item) === JSON.stringify(original))
+    if (matches.length !== 1 || JSON.stringify(matches[0].item) !== JSON.stringify(original)) {
+      closeDeleteModal()
+      showToast("This Planner item changed. Nothing was deleted. Please try again.")
+      return
+    }
+    index = matches[0].index
+  }
 
   if (!data[month] || !data[month][index]) {
     closeDeleteModal()
@@ -1531,6 +1551,25 @@ function editPayoff(id) {
   if (input) input.focus()
 }
 
+function getPlannerPayoffError({ total, paid, monthly, dueDay }) {
+  if (!Number.isFinite(total) || total <= 0) {
+    return { field: "Total", message: "Enter a finite total amount greater than 0." }
+  }
+  if (!Number.isFinite(paid) || paid < 0) {
+    return { field: "Paid", message: "Paid amount must be a finite number of 0 or more." }
+  }
+  if (paid > total) {
+    return { field: "Paid", message: "Paid amount cannot exceed the total." }
+  }
+  if (!Number.isFinite(monthly) || monthly < 0) {
+    return { field: "Monthly", message: "Monthly payment must be a finite number of 0 or more." }
+  }
+  if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) {
+    return { field: "DueDay", message: "Due day must be a whole number from 1 to 31." }
+  }
+  return null
+}
+
 function addPayoff() {
   const nameInput = document.getElementById("payoffName")
   const totalInput = document.getElementById("payoffTotal")
@@ -1540,10 +1579,10 @@ function addPayoff() {
   const categoryInput = document.getElementById("payoffCategory")
 
   const name = String(nameInput.value || "").trim()
-  const total = Number(totalInput.value || 0)
-  const paid = Number(paidInput.value || 0)
-  const monthly = Number(monthlyInput.value || 0)
-  const dueDay = Number(dueDayInput.value || 1)
+  const total = parsePlannerNumber(totalInput.value)
+  const paid = parsePlannerNumber(paidInput.value, 0)
+  const monthly = parsePlannerNumber(monthlyInput.value, 0)
+  const dueDay = parsePlannerNumber(dueDayInput.value)
   const category = String(categoryInput.value || "Installment").trim()
 
   if (!name) {
@@ -1552,27 +1591,10 @@ function addPayoff() {
     return
   }
 
-  if (total <= 0) {
-    showToast("Please enter the total amount")
-    totalInput.focus()
-    return
-  }
-
-  if (monthly < 0) {
-    showToast("Monthly payment cannot be negative.")
-    monthlyInput.focus()
-    return
-  }
-
-  if (paid < 0) {
-    showToast("Paid amount cannot be negative.")
-    paidInput.focus()
-    return
-  }
-
-  if (paid > total) {
-    showToast("Paid amount cannot exceed the total.")
-    paidInput.focus()
+  const error = getPlannerPayoffError({ total, paid, monthly, dueDay })
+  if (error) {
+    showToast(error.message)
+    document.getElementById(`payoff${error.field}`).focus()
     return
   }
 
@@ -1631,58 +1653,28 @@ function updatePayoffField(id, key, value) {
   const item = payoffs.find(p => p.id === id)
   if (!item) return
 
+  const nextItem = { ...item }
   if (key === "name" || key === "category") {
-    item[key] = String(value || "").trim()
-  } else if (key === "paid") {
-    const nextPaid =
-      Number(String(value || "").replace(/[^0-9.-]/g, "")) || 0
-
-    if (nextPaid < 0) {
-      showToast("Paid amount cannot be negative.")
-      renderPayoffTracker()
-      return
-    }
-
-    if (nextPaid > Number(item.total || 0)) {
-      showToast("Paid amount cannot exceed the total.")
-      renderPayoffTracker()
-      return
-    }
-
-    item.paid = nextPaid
-  } else if (key === "total") {
-    const nextTotal =
-      Number(String(value || "").replace(/[^0-9.]/g, "")) || 0
-    const currentPaid = Number(item.paid || 0)
-
-    if (currentPaid < 0) {
-      showToast("Paid amount cannot be negative.")
-      renderPayoffTracker()
-      return
-    }
-
-    if (currentPaid > nextTotal) {
-      showToast("Paid amount cannot exceed the total.")
-      renderPayoffTracker()
-      return
-    }
-
-    item.total = nextTotal
-  } else if (key === "monthly") {
-    const nextMonthly =
-      Number(String(value || "").replace(/[^0-9.-]/g, "")) || 0
-
-    if (nextMonthly < 0) {
-      showToast("Monthly payment cannot be negative.")
-      renderPayoffTracker()
-      return
-    }
-
-    item.monthly = nextMonthly
+    nextItem[key] = String(value || "").trim()
+  } else if (["total", "paid", "monthly", "dueDay"].includes(key)) {
+    nextItem[key] = parsePlannerNumber(value)
   } else {
-    item[key] = Number(String(value || "").replace(/[^0-9.]/g, "")) || 0
+    return
   }
 
+  const error = getPlannerPayoffError({
+    total: parsePlannerNumber(nextItem.total),
+    paid: parsePlannerNumber(nextItem.paid, 0),
+    monthly: parsePlannerNumber(nextItem.monthly, 0),
+    dueDay: parsePlannerNumber(nextItem.dueDay, 1)
+  })
+  if (error) {
+    showToast(error.message)
+    renderPayoffTracker()
+    return
+  }
+
+  Object.assign(item, nextItem)
   savePayoffs(payoffs)
   renderPayoffTracker()
 }
@@ -1700,8 +1692,13 @@ function deletePayoff(id) {
 }
 
 function updatePlannerInstallmentTotal(label, value) {
+  const total = parsePlannerNumber(value)
+  if (!Number.isFinite(total) || total < 0) {
+    showToast("Installment total must be a finite number of 0 or more.")
+    renderPayoffTracker()
+    return
+  }
   const data = loadData()
-  const total = Number(String(value || "").replace(/[^0-9.]/g, "")) || 0
   const target = String(label || "").trim().toLowerCase()
 
   Object.keys(data).forEach(month => {

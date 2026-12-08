@@ -74,13 +74,14 @@ result = calculate({
 })
 assert.equal(result.remainingLiabilities, 0)
 assert.equal(result.payoffStats.monthlyDue, 0)
+assert.equal(result.payoffStats.activeCount, 0, "fully paid payoffs are not active obligations")
 
 result = calculate({
   accounts: [],
   records: [],
   financePlanner: {
-    September: [{ label: "Phone", amount: 10, installmentTotal: 100, date: "2026-09-15" }],
-    October: [{ label: "Phone", amount: 10, installmentTotal: 100, date: "2026-10-15" }]
+    September: [{ label: "Phone", recurring: true, amount: 10, installmentTotal: 100, date: "2026-09-15" }],
+    October: [{ label: "Phone", recurring: true, amount: 10, installmentTotal: 100, date: "2026-10-15" }]
   },
   payoffs: [],
   asOfDate: "2026-09-15"
@@ -112,3 +113,41 @@ result = calculate({
 assert.equal(result.remainingLiabilities, 0)
 
 console.log("Net Worth calculator verification passed.")
+
+result = calculate({ accounts: [], records: [], payoffs: [], asOfDate: "2026-09-15",
+  financePlanner: { September: [{ label: "Rent", amount: 10 }], October: [{ label: "Rent", amount: 10 }] }
+})
+assert.equal(result.remainingLiabilities, 0, "ordinary repeated expenses must not become debt")
+
+result = calculate({ accounts: [], records: [], payoffs: [{ id: "manual", total: 10, paid: 0, monthly: 2 }], asOfDate: "2026-09-15",
+  financePlanner: { September: [
+    { label: "Phone", recurring: true, installmentSeriesId: "one", amount: 10 },
+    { label: "Phone", recurring: true, installmentSeriesId: "two", amount: 20 }
+  ] }
+})
+assert.equal(result.payoffStats.payoffs.length, 3, "separate same-name series must remain separate")
+assert.equal(result.payoffStats.manualMonthlyDue, 2, "burn must not add scheduled installments twice")
+
+result = calculate({ accounts: [], records: [], payoffs: [], asOfDate: "2026-12-08",
+  financePlanner: { January: [
+    { label: "Old", recurring: true, installmentSeriesId: "old", amount: 10, date: "2026-01-15" },
+    { label: "Next year", recurring: true, installmentSeriesId: "future", amount: 20, date: "2027-01-15" }
+  ] }
+})
+assert.equal(result.remainingLiabilities, 20, "future January dates must survive the December year boundary")
+
+result = calculate({ accounts: [], records: [], asOfDate: "2026-12-08",
+  payoffs: [{ id: "manual", name: "Phone", total: 5, paid: 0 }],
+  financePlanner: { December: [{ label: "Phone", recurring: true, installmentSeriesId: "separate", amount: 20 }] }
+})
+assert.equal(result.remainingLiabilities, 25, "a named manual payoff must not hide a separate new series")
+
+result = calculate({ accounts: [], records: [], payoffs: [], asOfDate: "2026-12-08",
+  financePlanner: { December: [{ label: "Legacy installment", amount: 20, installmentTotal: 100 }] }
+})
+assert.equal(result.remainingLiabilities, 100, "an explicitly stored legacy installment total remains recognized")
+
+const { calculatePlannerMonthlyTotal } = require("../public/js/networth-calculator.js")
+assert.equal(calculatePlannerMonthlyTotal({ December: [
+  { amount: 10, date: "2026-12-15" }, { amount: 50, date: "2027-12-15" }, { amount: 5, date: null }
+] }, "2026-12-08"), 15, "this month's burn excludes dated payments belonging to another year")

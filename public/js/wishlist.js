@@ -114,11 +114,7 @@ Object.entries(d).forEach(([month, entries]) => {
       entry.wishlistId &&
       entry.wishlistId === item.id
 
-    const sameName =
-      normalizeBridgeText(entry.label) ===
-      normalizeBridgeText(item.name)
-
-    if (sameWishlistId || sameName) {
+    if (sameWishlistId) {
       entry.link = item.link
       updatedPlanner = true
     }
@@ -336,7 +332,7 @@ function getCollectionOptionsMarkup(selectedCollectionId = "", includeUnassigned
   const collections = loadWishlistCollections()
 
   const options = collections.map(collection => `
-    <option value="${collection.id}" ${collection.id === selectedCollectionId ? "selected" : ""}>
+    <option value="${escapeWorthItHtml(collection.id)}" ${collection.id === selectedCollectionId ? "selected" : ""}>
       ${escapeWorthItHtml(collection.symbol)} ${escapeWorthItHtml(cap(collection.name))}
     </option>
   `)
@@ -361,7 +357,7 @@ function populateWishlistCollectionsSelect() {
   select.innerHTML = `
     <option value="">No wishlist (optional)</option>
     ${collections.map(collection => `
-    <option value="${collection.id}">
+    <option value="${escapeWorthItHtml(collection.id)}">
       ${escapeWorthItHtml(collection.symbol)} ${escapeWorthItHtml(cap(collection.name))}
     </option>
     `).join("")}
@@ -378,7 +374,7 @@ function populateWishlistCollectionFilter() {
     <option value="all">All Wishlists</option>
     <option value="${UNASSIGNED_COLLECTION_FILTER}">Unassigned</option>
     ${collections.map(collection => `
-      <option value="${collection.id}">
+      <option value="${escapeWorthItHtml(collection.id)}">
         ${escapeWorthItHtml(collection.symbol)} ${escapeWorthItHtml(cap(collection.name))}
       </option>
     `).join("")}
@@ -840,7 +836,7 @@ function openMoveWishlistItemModal(itemId) {
     select.innerHTML = collections
       .filter(collection => collection.id !== item.collectionId)
       .map(collection => `
-        <option value="${collection.id}">
+        <option value="${escapeWorthItHtml(collection.id)}">
           ${escapeWorthItHtml(collection.symbol)} ${escapeWorthItHtml(cap(collection.name))}
         </option>
       `).join("")
@@ -902,7 +898,8 @@ function toggleWishlistPriority(id) {
       renderWishlist()
     }, 4000)
 
-    const pill = document.querySelector(`.wishlist-pill[onclick="toggleWishlistPriority('${id}')"]`)
+    const pill = [...document.querySelectorAll(".wishlist-pill[data-wishlist-priority-id]")]
+      .find(element => element.dataset.wishlistPriorityId === String(id))
     if (pill) {
       pill.className = `wishlist-pill ${item.priority}`
       pill.textContent = item.priority.toUpperCase()
@@ -1216,7 +1213,7 @@ function renderWishlistCollections(items) {
         <button
           type="button"
           class="wishlist-collection-card ${styleClass}"
-          onclick="openWishlistCollection('${collection.id}')"
+          onclick="openWishlistCollection(${worthItHandlerArg(collection.id)})"
         >
           <div class="wishlist-collection-main">
             <div>
@@ -1271,7 +1268,7 @@ function renderWishlistCollections(items) {
           <div class="wishlist-collection-item-name">${escapeWorthItHtml(item.name)}</div>
           <div class="wishlist-collection-item-price">${formatCurrency(item.price)}</div>
           <div style="margin-top:10px;">
-            <span class="wishlist-pill ${item.priority}">
+            <span class="wishlist-pill ${escapeWorthItHtml(item.priority)}">
               ${formatWishlistPriority(item.priority)}
             </span>
           </div>
@@ -1279,7 +1276,7 @@ function renderWishlistCollections(items) {
 
         <div class="wishlist-collection-item-actions">
         ${item.link ? `<a class="wishlist-link" href="${safeWorthItLink(item.link)}" target="_blank" rel="noopener noreferrer">Open Link</a>` : ""}
-        <button class="wishlist-add-btn" type="button" onclick="openMoveWishlistItemModal('${item.id}')">
+        <button class="wishlist-add-btn" type="button" onclick="openMoveWishlistItemModal(${worthItHandlerArg(item.id)})">
           Move
         </button>
         ${
@@ -1287,30 +1284,30 @@ isPlanned
   ? `<button
   class="wishlist-icon-btn wishlist-change-month-btn"
   type="button"
-  data-id="${item.id}"
-  onclick="event.preventDefault(); event.stopPropagation(); openWishlistPlannerModal('${item.id}', 'move')"
+  data-id="${escapeWorthItHtml(item.id)}"
+  onclick="event.preventDefault(); event.stopPropagation(); openWishlistPlannerModal(${worthItHandlerArg(item.id)}, 'move')"
   title="Edit date"
   aria-label="Edit date"
 >
   ✎
 </button>`
-  : `<button class="wishlist-add-btn" type="button" onclick="openWishlistPlannerModal('${item.id}', 'copy')">Add Date</button>`
+  : `<button class="wishlist-add-btn" type="button" onclick="openWishlistPlannerModal(${worthItHandlerArg(item.id)}, 'copy')">Add Date</button>`
         }
         ${
   item.status === "purchased"
     ? `
-      <button class="wishlist-owned-btn" onclick="restoreWishlistItem('${item.id}')">
+      <button class="wishlist-owned-btn" onclick="restoreWishlistItem(${worthItHandlerArg(item.id)})">
         Restore
       </button>
     `
     : `
-      <button class="wishlist-owned-btn" onclick="markWishlistPurchased('${item.id}')">
+      <button class="wishlist-owned-btn" onclick="markWishlistPurchased(${worthItHandlerArg(item.id)})">
         Mark as purchased
       </button>
     `
 }
 
-<button class="wishlist-delete-btn" onclick="confirmWishlistDelete('${item.id}')">
+<button class="wishlist-delete-btn" onclick="confirmWishlistDelete(${worthItHandlerArg(item.id)})">
   🗑
 </button>
       </div>
@@ -1402,7 +1399,7 @@ const safeLink = item.link
       <button
         class="wishlist-icon-btn"
         type="button"
-        onclick="event.preventDefault(); event.stopPropagation(); editWishlistLink('${item.id}')"
+        onclick="event.preventDefault(); event.stopPropagation(); editWishlistLink(${worthItHandlerArg(item.id)})"
         title="Edit link"
         aria-label="Edit link"
       >
@@ -1414,7 +1411,7 @@ const safeLink = item.link
     <button
       class="wishlist-add-btn"
       type="button"
-      onclick="editWishlistLink('${item.id}')"
+      onclick="editWishlistLink(${worthItHandlerArg(item.id)})"
     >
       Add Link
     </button>
@@ -1424,23 +1421,23 @@ const safeLink = item.link
       <div class="wishlist-table-row ${item.status === "purchased" ? "is-purchased" : ""}">
         <div>${formatWishlistDateAdded(item)}</div>
 
-        <div class="wishlist-editable" contenteditable="true" onblur="updateWishlistItem('${item.id}', 'name', this.innerText)">
+        <div class="wishlist-editable" contenteditable="true" onblur="updateWishlistItem(${worthItHandlerArg(item.id)}, 'name', this.innerText)">
           ${escapeWorthItHtml(item.name)}
         </div>
 
-        <div class="wishlist-price-cell wishlist-editable" contenteditable="true" onblur="updateWishlistItem('${item.id}', 'price', this.innerText)">
+        <div class="wishlist-price-cell wishlist-editable" contenteditable="true" onblur="updateWishlistItem(${worthItHandlerArg(item.id)}, 'price', this.innerText)">
           ₱${formatWishlistPrice(item.price)}
         </div>
 <div>
-  <span class="wishlist-pill ${item.priority}" onclick="toggleWishlistPriority('${item.id}')" style="cursor:pointer;">
-    ${item.priority.replace("-", " ").toUpperCase()}
+  <span class="wishlist-pill ${escapeWorthItHtml(item.priority)}" data-wishlist-priority-id="${escapeWorthItHtml(item.id)}" onclick="toggleWishlistPriority(${worthItHandlerArg(item.id)})" style="cursor:pointer;">
+    ${escapeWorthItHtml(String(item.priority || "low").replace("-", " ").toUpperCase())}
   </span>
 </div>
 
 <div>
   <select
     class="wishlist-inline-collection-select"
-    onchange="updateWishlistItemCollection('${item.id}', this.value)"
+    onchange="updateWishlistItemCollection(${worthItHandlerArg(item.id)}, this.value)"
   >
     ${getCollectionOptionsMarkup(item.collectionId, true)}
   </select>
@@ -1452,18 +1449,18 @@ const safeLink = item.link
         <button
           class="wishlist-planner-date-btn"
           type="button"
-          data-id="${item.id}"
-          onclick="openWishlistPlannerModal('${item.id}', 'move')"
+          data-id="${escapeWorthItHtml(item.id)}"
+          onclick="openWishlistPlannerModal(${worthItHandlerArg(item.id)}, 'move')"
         >
-          <span>${formatWishlistPlannedDate(item)}</span>
+          <span>${escapeWorthItHtml(formatWishlistPlannedDate(item))}</span>
         </button>
       `
       : `
         <button
           class="wishlist-add-btn wishlist-add-to-planner-btn"
           type="button"
-          data-id="${item.id}"
-          onclick="openWishlistPlannerModal('${item.id}', 'copy')"
+          data-id="${escapeWorthItHtml(item.id)}"
+          onclick="openWishlistPlannerModal(${worthItHandlerArg(item.id)}, 'copy')"
         >
           Add Date
         </button>
@@ -1476,10 +1473,10 @@ const safeLink = item.link
 </div>
 
 <div class="wishlist-actions-cell">
-  <button class="wishlist-owned-btn" type="button" onclick="markWishlistPurchased('${item.id}')">
+  <button class="wishlist-owned-btn" type="button" onclick="markWishlistPurchased(${worthItHandlerArg(item.id)})">
     Mark as purchased
   </button>
-  <button class="wishlist-delete-btn" onclick="confirmWishlistDelete('${item.id}')">🗑</button>
+  <button class="wishlist-delete-btn" onclick="confirmWishlistDelete(${worthItHandlerArg(item.id)})">🗑</button>
 </div>
       </div>
     `
@@ -1517,7 +1514,7 @@ function renderPurchasedWishlistItems(items = []) {
         <span>${formatCurrency(item.price)}</span>
       </div>
 
-      <button class="wishlist-owned-btn" type="button" onclick="restorePurchasedItem('${item.id}', '${item.wishlistId || ""}')">
+      <button class="wishlist-owned-btn" type="button" onclick="restorePurchasedItem(${worthItHandlerArg(item.id)}, ${worthItHandlerArg(item.wishlistId || "")})">
         Restore
       </button>
     </div>
@@ -1577,11 +1574,12 @@ function findPlannerEntryByWishlistId(data, wishlistId) {
 }
 
 function getSyncedWishlistItems() {
-  const items = loadWishlistItems()
+  const items = loadWishlistItemsRaw()
   const d = loadData()
   let changed = false
 
   const syncedItems = items.map(item => {
+    if (item.status === "purchased") return item
     const existingBridge = findPlannerEntryByWishlistId(d, item.id)
 
     if (existingBridge) {
@@ -1631,6 +1629,7 @@ function syncWishlistPlannerState(items) {
   let changed = false
 
   const syncedItems = items.map(item => {
+    if (item.status === "purchased") return item
     const existingBridge = findPlannerEntryByWishlistId(d, item.id)
 
     if (existingBridge) {
@@ -1892,6 +1891,11 @@ function markWishlistPurchased(id) {
   const item = items.find(item => item.id === id)
   if (!item) return
 
+  if (findPlannerEntryByWishlistId(loadData(), item.id)) {
+    void window.WorthItModal.notice("This wish is linked to Planner. Complete its purchase from Planner so the Spending record and purchase stay together.")
+    return
+  }
+
   item.status = "purchased"
   item.purchasedAt = new Date().toISOString()
 
@@ -1937,6 +1941,10 @@ function deleteItem() {
 
   if (wishlistDeleteId) {
     const items = loadWishlistItems()
+    if (findPlannerEntryByWishlistId(loadData(), wishlistDeleteId)) {
+      void window.WorthItModal.notice("This wish is still linked to Planner. Remove its Planner date first, then delete the wish.")
+      return
+    }
     const itemToDelete = items.find(item => item.id === wishlistDeleteId)
     const updatedItems = items.filter(item => item.id !== wishlistDeleteId)
 
@@ -2208,9 +2216,9 @@ if (moveWishlistItemModal) {
   })
 }
 
-function initWishlistPage() {
+function initWishlistPage(migrateLegacy = true) {
   renderWishlistPlannerMonthButtons()
-  migrateLegacyWishlistData()
+  if (migrateLegacy) migrateLegacyWishlistData()
   populateWishlistCollectionsSelect()
   populateWishlistCollectionFilter()
   renderWishlist()
@@ -2300,5 +2308,5 @@ window.reloadPlanItWishlistFromStorage =
     }
 
     getSyncedWishlistItems()
-    initWishlistPage()
+    initWishlistPage(false)
   }

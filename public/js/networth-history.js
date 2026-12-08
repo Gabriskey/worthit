@@ -47,17 +47,27 @@
 
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(asOfDate)
 
-    return Boolean(match) && ["01", "15"].includes(match[3])
+    return Boolean(match) && ["01", "15"].includes(match[3]) &&
+      Number(match[2]) >= 1 && Number(match[2]) <= 12
+  }
+
+  function assertRecord(value, location) {
+    if (Object.prototype.toString.call(value) !== "[object Object]") {
+      throw new Error(`${location} must contain an object.`)
+    }
   }
 
   function storageValue(appState, storageKey, fallback) {
+    if (appState === null || appState === undefined) return fallback
+
+    assertRecord(appState, "Financial source")
     const storage = appState?.storage
 
-    if (
-      !storage ||
-      typeof storage !== "object" ||
-      !Object.prototype.hasOwnProperty.call(storage, storageKey)
-    ) {
+    if (storage === null || storage === undefined) return fallback
+
+    assertRecord(storage, "Financial source storage")
+
+    if (!Object.prototype.hasOwnProperty.call(storage, storageKey)) {
       return fallback
     }
 
@@ -72,27 +82,94 @@
     }
 
     try {
-      return JSON.parse(value)
+      return JSON.parse(value) ?? fallback
     } catch {
-      return fallback
+      throw new Error(`${storageKey} contains invalid JSON.`)
     }
   }
 
   function arrayStorageValue(appState, storageKey) {
     const value = storageValue(appState, storageKey, [])
 
-    return Array.isArray(value) ? value : []
+    if (!Array.isArray(value)) {
+      throw new Error(`${storageKey} must contain an array.`)
+    }
+
+    return value
   }
 
   function objectStorageValue(appState, storageKey) {
     const value = storageValue(appState, storageKey, {})
 
-    return value && typeof value === "object" && !Array.isArray(value)
-      ? value
-      : {}
+    assertRecord(value, storageKey)
+    return value
+  }
+
+  function validateRecords(records, location, numericFields, stringFields = []) {
+    records.forEach((record, index) => {
+      const path = `${location}[${index}]`
+      assertRecord(record, path)
+
+      numericFields.forEach(key => {
+        if (!Object.prototype.hasOwnProperty.call(record, key)) return
+
+        const value = record[key]
+        // Older source data may store numbers as strings; never coerce blanks,
+        // booleans, nulls, arrays or objects into a financial zero.
+        if (
+          !(typeof value === "number" ||
+            (typeof value === "string" && value.trim() !== "")) ||
+          !Number.isFinite(Number(value))
+        ) {
+          throw new Error(`${path}.${key} must be a finite numeric value.`)
+        }
+      })
+
+      stringFields.forEach(key => {
+        if (Object.prototype.hasOwnProperty.call(record, key) &&
+          typeof record[key] !== "string") {
+          throw new Error(`${path}.${key} must be a string.`)
+        }
+      })
+    })
+  }
+
+  function readFinancialSources(spendItState, planItState) {
+    const accounts = arrayStorageValue(spendItState, "expensepath-accounts-v1")
+    const records = arrayStorageValue(spendItState, "expensepath-records-v1")
+    const financePlanner = objectStorageValue(planItState, "financePlanner")
+    const payoffs = arrayStorageValue(planItState, "worthitPayoffs")
+
+    validateRecords(accounts, "expensepath-accounts-v1", ["initial"], ["id"])
+    validateRecords(records, "expensepath-records-v1", ["amount"],
+      ["accountId", "fromId", "toId"])
+    records.forEach(record => {
+      if (!["income", "expense", "transfer"].includes(record.type)) {
+        throw new Error("Spending record must have an income, expense or transfer type.")
+      }
+    })
+    validateRecords(payoffs, "worthitPayoffs",
+      ["total", "paid", "monthly", "dueDay", "entryCount"], ["name", "source"])
+
+    Object.entries(financePlanner).forEach(([month, entries]) => {
+      if (!Array.isArray(entries)) {
+        throw new Error(`financePlanner.${month} must contain an array.`)
+      }
+
+      validateRecords(entries, `financePlanner.${month}`,
+        ["amount", "installmentTotal"], ["label"])
+    })
+
+    return { accounts, records, financePlanner, payoffs }
   }
 
   function buildSnapshot(result, asOfDate) {
+    ["netWorth", "totalAccountBalances", "remainingLiabilities"].forEach(key => {
+      if (!Number.isFinite(result[key]) || !Number.isFinite(roundMoney(result[key]))) {
+        throw new Error(`Net Worth snapshot ${key} must be a finite money amount.`)
+      }
+    })
+
     return {
       date: asOfDate,
       netWorth: roundMoney(result.netWorth),
@@ -115,7 +192,8 @@
     asOfDate,
     currentDate = getManilaDate(),
     refreshUserNetWorthSnapshot,
-    calculateNetWorth
+    calculateNetWorth,
+    isCurrentAttempt = () => true
   }) {
     if (
       asOfDate !== currentDate ||
@@ -128,15 +206,15 @@
       userId,
       asOfDate,
       (spendItState, planItState) => {
+        // A transaction can finish reading after sign-out or Manila midnight.
+        if (!isCurrentAttempt()) return null
+
         if (spendItState === null && planItState === null) {
           return null
         }
 
         const result = calculateNetWorth({
-          accounts: arrayStorageValue(spendItState, "expensepath-accounts-v1"),
-          records: arrayStorageValue(spendItState, "expensepath-records-v1"),
-          financePlanner: objectStorageValue(planItState, "financePlanner"),
-          payoffs: arrayStorageValue(planItState, "worthitPayoffs"),
+          ...readFinancialSources(spendItState, planItState),
           asOfDate
         })
 
@@ -148,69 +226,97 @@
     )
   }
 
-  function initializeNetWorthHistoryCapture() {
-    Promise.all([
-      import("./auth.js"),
-      import("./database.js")
-    ]).then(([{ watchAuthState }, {
-      refreshUserNetWorthSnapshot
-    }]) => {
-      const capturedUserIds = new Set()
+  function initializeNetWorthHistoryCapture({
+    watchAuthState,
+    refreshUserNetWorthSnapshot,
+    calculateNetWorth,
+    eventTarget = window,
+    getCurrentDate = getManilaDate,
+    onError = error => console.warn("Net Worth history capture failed:", error)
+  }) {
+    const capturedDates = new Set()
+    const inFlight = new Map()
+    const pendingRefresh = new Map()
+    let currentUser = null
+    let authVersion = 0
 
-      const refreshTodayForUser = async user => {
-        const currentDate = getManilaDate()
+    const refreshTodayForUser = async (force = false) => {
+      if (!currentUser) return
 
-        try {
-          const outcome = await captureNetWorthSnapshot({
-            userId: user.uid,
-            asOfDate: currentDate,
-            currentDate,
-            refreshUserNetWorthSnapshot,
-            calculateNetWorth: globalThis.WorthItNetWorthCalculator.calculateNetWorth
-          })
+      const userId = currentUser.uid
+      const currentDate = getCurrentDate()
+      const key = `${userId}/${currentDate}`
+      const version = authVersion
+      const isCurrentAttempt = () => authVersion === version &&
+        currentUser?.uid === userId && getCurrentDate() === currentDate
 
-          if (
-            outcome.status === "created" ||
-            outcome.status === "updated"
-          ) {
-            window.dispatchEvent(
-              new CustomEvent("worthit:networth-snapshot-refreshed")
-            )
-          }
-        } catch (error) {
-          console.warn("Net Worth history capture failed:", error)
-        }
+      if (!isEligibleSnapshotDate(currentDate)) return
+
+      if (inFlight.has(key)) {
+        // Coalesce source saves during a read into one fresh attempt afterward.
+        if (force || inFlight.get(key) !== version) pendingRefresh.set(key, version)
+        return
       }
 
-      let currentUser = null
+      if (!force && capturedDates.has(key)) return
 
-      watchAuthState(async user => {
-        currentUser = user
+      inFlight.set(key, version)
 
-        if (!user || capturedUserIds.has(user.uid)) {
-          return
+      try {
+        const outcome = await captureNetWorthSnapshot({
+          userId,
+          asOfDate: currentDate,
+          currentDate,
+          refreshUserNetWorthSnapshot,
+          calculateNetWorth,
+          isCurrentAttempt
+        })
+
+        if (isCurrentAttempt() &&
+          (outcome.status === "created" || outcome.status === "updated")) {
+          capturedDates.add(key)
+          eventTarget.dispatchEvent(
+            new CustomEvent("worthit:networth-snapshot-refreshed")
+          )
         }
-
-        capturedUserIds.add(user.uid)
-
-        await refreshTodayForUser(user)
-      })
-
-      window.addEventListener("worthit:cloud-storage-saved", event => {
-        const change = event.detail
-
-        if (
-          !currentUser ||
-          change?.userId !== currentUser.uid ||
-          !isNetWorthSourceChange(change)
-        ) {
-          return
+      } catch (error) {
+        // A failed refresh must remain retryable even after an earlier success.
+        capturedDates.delete(key)
+        if (isCurrentAttempt()) {
+          onError(error)
         }
+      } finally {
+        inFlight.delete(key)
+        const pendingVersion = pendingRefresh.get(key)
+        pendingRefresh.delete(key)
 
-        refreshTodayForUser(currentUser)
-      })
-    }).catch(error => {
-      console.warn("Net Worth history could not start:", error)
+        if (pendingVersion === authVersion && currentUser?.uid === userId &&
+          getCurrentDate() === currentDate) {
+          await refreshTodayForUser(true)
+        }
+      }
+    }
+
+    watchAuthState(user => {
+      if (currentUser?.uid !== user?.uid) authVersion += 1
+      currentUser = user
+      return refreshTodayForUser()
+    })
+
+    eventTarget.addEventListener("worthit:cloud-storage-saved", event => {
+      const change = event.detail
+
+      if (!currentUser || change?.userId !== currentUser.uid ||
+        !isNetWorthSourceChange(change)) return
+
+      return refreshTodayForUser(true)
+    })
+
+    eventTarget.addEventListener("focus", () => refreshTodayForUser())
+    eventTarget.document.addEventListener("visibilitychange", () => {
+      if (eventTarget.document.visibilityState === "visible") {
+        return refreshTodayForUser()
+      }
     })
   }
 
@@ -222,7 +328,8 @@
     getManilaDate,
     isEligibleSnapshotDate,
     buildSnapshot,
-    captureNetWorthSnapshot
+    captureNetWorthSnapshot,
+    initializeNetWorthHistoryCapture
   }
 
   if (typeof module === "object" && module.exports) {
@@ -232,6 +339,17 @@
   globalThis.WorthItNetWorthHistory = api
 
   if (typeof window !== "undefined" && window.document) {
-    initializeNetWorthHistoryCapture()
+    Promise.all([
+      import("./auth.js"),
+      import("./database.js")
+    ]).then(([{ watchAuthState }, { refreshUserNetWorthSnapshot }]) => {
+      initializeNetWorthHistoryCapture({
+        watchAuthState,
+        refreshUserNetWorthSnapshot,
+        calculateNetWorth: globalThis.WorthItNetWorthCalculator.calculateNetWorth
+      })
+    }).catch(error => {
+      console.warn("Net Worth history could not start:", error)
+    })
   }
 })()

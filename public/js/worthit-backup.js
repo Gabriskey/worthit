@@ -196,7 +196,8 @@ function validateSpendItRecord(record, location) {
 
   [
     "accountId", "fromId", "toId", "source", "earnItEntryId", "category",
-    "subcategory", "description", "date", "time"
+    "subcategory", "description", "date", "time", "transferFeeRecordId",
+    "transferRecordId"
   ].forEach(key => assertOptionalString(record, key, location))
 }
 
@@ -210,9 +211,12 @@ function validatePayoff(payoff, location) {
 }
 
 function validatePurchasedItem(item, location) {
-  ["wishlistId", "plannerEntryId", "name", "source"].forEach(key => {
+  ["wishlistId", "plannerEntryId", "name", "source", "spendItRecordId", "spendingLinkMode"].forEach(key => {
     assertOptionalString(item, key, location)
   })
+  if (hasOwn(item, "spendingLinkMode") && !["", "created", "existing"].includes(item.spendingLinkMode)) {
+    throw new Error(`${location}.spendingLinkMode must be empty, created, or existing.`)
+  }
   assertOptionalNumber(item, "price", location)
 }
 
@@ -712,7 +716,7 @@ function availablePlannerEntries(collections, selectedAreas, mode) {
   return plannerEntries(collections.current, "planit")
 }
 
-function createRelationshipBlockers(collections, selectedAreas, mode) {
+function createRelationshipBlockers(collections, selectedAreas, mode, warnings = []) {
   const blockers = []
   const addBlocker = message => {
     if (!blockers.includes(message)) blockers.push(message)
@@ -763,6 +767,72 @@ function createRelationshipBlockers(collections, selectedAreas, mode) {
         if (!accountIds.has(String(record.toId || ""))) {
           addBlocker(`Spending transfer ${id} has no resolvable destination account.`)
         }
+        if (record.fromId === record.toId) {
+          addBlocker(`Spending transfer ${id} must use two different accounts.`)
+        }
+      }
+
+      if (record.transferFeeRecordId) {
+        const fee = recordById.get(record.transferFeeRecordId)
+        if (
+          record.type !== "transfer" ||
+          !fee || fee.type !== "expense" || fee.source !== "transfer-fee" ||
+          String(fee.transferRecordId || "") !== id ||
+          fee.accountId !== record.fromId ||
+          !accountIds.has(String(fee.accountId || ""))
+        ) {
+          addBlocker(`Spending record ${id} has no proven matching transfer fee.`)
+        }
+      }
+
+      if (record.transferRecordId || record.source === "transfer-fee") {
+        const transfer = recordById.get(record.transferRecordId)
+        if (
+          record.type !== "expense" || record.source !== "transfer-fee" ||
+          !transfer || transfer.type !== "transfer" ||
+          String(transfer.transferFeeRecordId || "") !== id ||
+          record.accountId !== transfer.fromId ||
+          !accountIds.has(String(record.accountId || ""))
+        ) {
+          addBlocker(`Spending fee ${id} has no proven matching transfer.`)
+        }
+      }
+    })
+  }
+
+  if (
+    selectedAreas.includes("planit") ||
+    selectedAreas.includes("spendit")
+  ) {
+    const currentRecordIds = new Set(
+      arrayValue(collections.current, "spendit", "expensepath-records-v1")
+        .map(record => stableId(record.id))
+    )
+    availableStableRecords(
+      collections, selectedAreas, mode, "planit", "worthitPurchasedItems"
+    ).forEach(item => {
+      const id = stableId(item.id)
+      const recordId = item.spendItRecordId || ""
+      // Old purchases (including Wishlist purchases) may have no Spending metadata.
+      if (!recordId) {
+        if (item.spendingLinkMode) {
+          addBlocker(`Purchased item ${id} has an incomplete Spending link.`)
+        }
+        return
+      }
+
+      const record = recordById.get(recordId)
+      if (!record) {
+        if (mode === "replace" && selectedAreas.includes("spendit") && currentRecordIds.has(recordId)) {
+          addBlocker(`Purchased item ${id} would lose its linked Spending expense.`)
+        } else {
+          // Spending allows deletion; Planner deliberately displays removed expenses.
+          // Missing history cannot prove corruption, but must be visible in preview.
+          const message = `Purchased item ${id}: linked Spending expense ${recordId} is unavailable (it may have been deleted).`
+          if (!warnings.includes(message)) warnings.push(message)
+        }
+      } else if (record.type !== "expense" || !accountIds.has(String(record.accountId || ""))) {
+        addBlocker(`Purchased item ${id} has no resolvable Spending expense and account.`)
       }
     })
   }
@@ -1036,7 +1106,8 @@ function addRawStorageUpdate(storageUpdates, appName, storageKey, value) {
 
 function buildReplaceRestorePlan(backup, current, currentValues, selectedAreas) {
   const collections = { backup, current }
-  const blockers = createRelationshipBlockers(collections, selectedAreas, "replace")
+  const warnings = []
+  const blockers = createRelationshipBlockers(collections, selectedAreas, "replace", warnings)
   const storageUpdates = {}
   const localStorageUpdates = {}
   const replacedAreas = []
@@ -1075,6 +1146,7 @@ function buildReplaceRestorePlan(backup, current, currentValues, selectedAreas) 
 
   return {
     blockers,
+    warnings,
     storageUpdates,
     localStorageUpdates,
     replacedAreas
@@ -1093,6 +1165,7 @@ function storageValuesMatchSafetySnapshot(currentValues, safetySnapshot) {
 function buildAddRestorePlan(backup, current, selectedAreas) {
   const collections = { backup, current }
   const blockers = []
+  const warnings = []
   const storageUpdates = {}
   const added = {
     earnit: { entries: 0, companies: 0 },
@@ -1209,14 +1282,14 @@ function buildAddRestorePlan(backup, current, selectedAreas) {
     }
   }
 
-  createRelationshipBlockers(collections, selectedAreas, "add")
+  createRelationshipBlockers(collections, selectedAreas, "add", warnings)
     .forEach(message => addBlockingIssue(blockers, message))
 
   const addedCount = Object.values(added).reduce((total, section) => {
     return total + Object.values(section).reduce((sum, count) => sum + count, 0)
   }, 0)
 
-  return { blockers, storageUpdates, added, addedCount }
+  return { blockers, warnings, storageUpdates, added, addedCount }
 }
 
 function addSummaryLines(parent, added, selectedAreas = null) {
@@ -1663,6 +1736,12 @@ function initializeWorthItBackup() {
     const blockers = mode === "add"
       ? addPlan.blockers
       : replacePlan.blockers
+    const warnings = mode === "add" ? addPlan.warnings : replacePlan.warnings
+
+    if (warnings.length) {
+      const details = addResultCard(restoreResults, "Relationship warnings")
+      warnings.forEach(message => addResultLine(details, "!", message, "warning"))
+    }
 
     if (blockers.length) {
       const details = addResultCard(
@@ -1675,7 +1754,9 @@ function initializeWorthItBackup() {
       addResultLine(
         details,
         "✓",
-        "Selected active relationships can be resolved by stable IDs.",
+        warnings.length
+          ? "No blocking relationship conflicts. Review unavailable purchase details above."
+          : "Selected active relationships can be resolved by stable IDs.",
         "valid"
       )
 

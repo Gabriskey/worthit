@@ -3,7 +3,7 @@ import {
 } from "./auth.js";
 
 import {
-  loadUserStorageKey
+  loadUserAppState
 } from "./database.js";
 
 
@@ -47,6 +47,7 @@ const CLOUD_KEYS = [
 
 
 let currentUser = null;
+let authEpoch = 0;
 
 
 function normalizeCloudValue(value) {
@@ -73,37 +74,23 @@ function refreshOwnIt() {
 
 
 async function loadOwnItForUser(user) {
+  const epoch = authEpoch;
   const userId =
     user.uid;
 
 
-  const entries =
-    await Promise.all(
-      CLOUD_KEYS.map(
-        async ({
-          appName,
-          storageKey
-        }) => {
-
-          const value =
-            await loadUserStorageKey(
-              userId,
-              appName,
-              storageKey
-            );
-
-          return {
-            storageKey,
-            value
-          };
-        }
-      )
-    );
+  const appNames = [...new Set(CLOUD_KEYS.map(item => item.appName))];
+  const states = new Map(await Promise.all(appNames.map(async appName => [
+    appName, await loadUserAppState(userId, appName)
+  ])));
+  const entries = CLOUD_KEYS.map(({ appName, storageKey }) => ({
+    storageKey, value: states.get(appName)?.storage?.[storageKey] ?? null
+  }));
 
 
   if (
     !currentUser ||
-    currentUser.uid !== userId
+    currentUser.uid !== userId || epoch !== authEpoch
   ) {
     return;
   }
@@ -143,10 +130,12 @@ async function loadOwnItForUser(user) {
 
 
 watchAuthState(async user => {
+  const epoch = ++authEpoch;
   currentUser = user;
 
 
   if (!user) {
+    window.resetWorthItCloudError?.();
 
     CLOUD_KEYS.forEach(
       ({ storageKey }) => {
@@ -184,13 +173,14 @@ watchAuthState(async user => {
     );
 
   } catch (error) {
+    if (epoch === authEpoch) window.failWorthItCloudLoading?.("Could not load Net Worth. Please check your connection and reload.");
 
     console.error(
       "OwnIt cloud load failed:",
       error
     );
   } finally {
-    window
+    if (epoch === authEpoch) window
       .finishWorthItCloudLoading
       ?.();
   }

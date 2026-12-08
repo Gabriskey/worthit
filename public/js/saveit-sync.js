@@ -3,7 +3,7 @@ import {
 } from "./auth.js";
 
 import {
-  loadUserStorageKey,
+  loadUserAppState,
   saveUserStorageKey
 } from "./database.js";
 
@@ -26,6 +26,8 @@ const CLOUD_KEYS = [
 
 let currentUser = null;
 let cloudReady = false;
+let authEpoch = 0;
+let lastKnownValue = null;
 
 function refreshSaveIt() {
   if (
@@ -74,29 +76,23 @@ function normalizeCloudValue(value, storageKey) {
 
 async function loadSaveItForUser(user) {
   cloudReady = false;
+  const epoch = authEpoch;
 
   const userId = user.uid;
 
-  const entries = await Promise.all(
-    CLOUD_KEYS.map(
-      async ({
-        appName,
-        storageKey
-      }) => ({
-        storageKey,
-        value: await loadUserStorageKey(
-          userId,
-          appName,
-          storageKey
-        )
-      })
-    )
-  );
+  const [saveItState, spendItState] = await Promise.all([
+    loadUserAppState(userId, APP_NAME),
+    loadUserAppState(userId, "spendit")
+  ]);
+  const entries = CLOUD_KEYS.map(({ appName, storageKey }) => ({
+    storageKey,
+    value: (appName === APP_NAME ? saveItState : spendItState)?.storage?.[storageKey] ?? null
+  }));
 
   // Account changed while Firestore was loading.
   if (
     !currentUser ||
-    currentUser.uid !== userId
+    currentUser.uid !== userId || epoch !== authEpoch
   ) {
     return false;
   }
@@ -128,6 +124,7 @@ async function loadSaveItForUser(user) {
   );
 
   cloudReady = true;
+  lastKnownValue = normalizedEntries.find(entry => entry.storageKey === STORAGE_KEY)?.value ?? null;
 
   refreshSaveIt();
 
@@ -142,18 +139,26 @@ async function saveSaveItToCloud(rawValue) {
     return;
   }
 
+  if (lastKnownValue === rawValue) return;
+  const userId = currentUser.uid;
+  const epoch = authEpoch;
+  const previousValue = lastKnownValue;
+  lastKnownValue = rawValue;
+
   try {
     await saveUserStorageKey(
-      currentUser.uid,
+      userId,
       APP_NAME,
       STORAGE_KEY,
-      rawValue
+      rawValue,
+      { expectedValue: previousValue, isCurrentSession: () => epoch === authEpoch && currentUser?.uid === userId }
     );
 
     console.log(
       "SaveIt synced to Firestore."
     );
   } catch (error) {
+    if (epoch === authEpoch && lastKnownValue === rawValue) lastKnownValue = previousValue;
     console.error(
       "SaveIt cloud save failed:",
       error
@@ -165,10 +170,13 @@ window.saveSaveItToCloud =
   saveSaveItToCloud;
 
 watchAuthState(async user => {
+  const epoch = ++authEpoch;
   currentUser = user;
   cloudReady = false;
 
   if (!user) {
+    window.resetWorthItCloudError?.();
+    lastKnownValue = null;
     localStorage.removeItem(
       STORAGE_KEY
     );
@@ -193,11 +201,12 @@ watchAuthState(async user => {
     }
 
   } catch (error) {
+    if (epoch === authEpoch) window.failWorthItCloudLoading?.("Could not load Savings. Please check your connection and reload before making changes.");
     console.error(
       "SaveIt cloud load failed:",
       error
     );
   } finally {
-    finishSaveItCloudLoading(user);
+    if (epoch === authEpoch) finishSaveItCloudLoading(user);
   }
 });

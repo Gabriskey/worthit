@@ -11,6 +11,7 @@ const HOME_STORAGE_KEYS = Object.freeze([
 ])
 
 let currentUser = null
+let authEpoch = 0
 
 function readCloudStorageValue(appState, storageKey) {
   const storage = appState?.storage
@@ -52,6 +53,7 @@ function clearHomePrivateCache() {
 
 async function loadHomeForUser(user) {
   const userId = user.uid
+  const epoch = authEpoch
 
   const [spendItState, planItState] = await Promise.all([
     loadUserAppState(userId, "spendit"),
@@ -59,7 +61,7 @@ async function loadHomeForUser(user) {
   ])
 
   // Do not apply a previous user's cloud data after auth changes.
-  if (!currentUser || currentUser.uid !== userId) {
+  if (!currentUser || currentUser.uid !== userId || epoch !== authEpoch) {
     return
   }
 
@@ -91,9 +93,11 @@ async function loadHomeForUser(user) {
 }
 
 watchAuthState(async user => {
+  const epoch = ++authEpoch
   currentUser = user
 
   if (!user) {
+    window.resetWorthItCloudError?.()
     clearHomePrivateCache()
     window.renderWorthItHome?.()
     window.finishWorthItCloudLoading?.()
@@ -105,9 +109,10 @@ watchAuthState(async user => {
   try {
     await loadHomeForUser(user)
   } catch (error) {
+    if (epoch === authEpoch) window.failWorthItCloudLoading?.("Could not load your Dashboard. Please check your connection and reload.")
     console.error("Home cloud load failed:", error)
   } finally {
-    if (currentUser?.uid === user.uid) {
+    if (epoch === authEpoch && currentUser?.uid === user.uid) {
       window.finishWorthItCloudLoading?.()
     }
   }

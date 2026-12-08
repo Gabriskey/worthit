@@ -3,7 +3,7 @@ import {
 } from "./auth.js";
 
 import {
-  loadUserStorageKey,
+  loadUserAppState,
   saveUserStorageKey
 } from "./database.js";
 
@@ -17,6 +17,7 @@ const STORAGE_KEYS = [
 
 let currentUser = null;
 let cloudReady = false;
+let authEpoch = 0;
 const lastKnownValues =
   new Map();
 
@@ -31,9 +32,15 @@ function finishSpendItCloudLoading(user) {
   }
 }
 
-function normalizeCloudValue(value) {
+function normalizeCloudValue(value, storageKey) {
   if (value === null) {
     return null;
+  }
+
+  const parsed = typeof value === "string" ? JSON.parse(value) : value;
+  const expectsArray = storageKey === "expensepath-accounts-v1" || storageKey === "expensepath-records-v1";
+  if (expectsArray ? !Array.isArray(parsed) : !parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error(`Cloud ${storageKey} has an invalid format.`);
   }
 
   if (typeof value === "string") {
@@ -45,37 +52,24 @@ function normalizeCloudValue(value) {
 
 async function loadSpendItForUser(user) {
   cloudReady = false;
+  const epoch = authEpoch;
 
   const userId = user.uid;
 
-  const entries = await Promise.all(
-    STORAGE_KEYS.map(async storageKey => {
-      const value =
-        await loadUserStorageKey(
-          userId,
-          APP_NAME,
-          storageKey
-        );
-
-      return [
-        storageKey,
-        value
-      ];
-    })
-  );
+  const state = await loadUserAppState(userId, APP_NAME);
+  const entries = STORAGE_KEYS.map(storageKey => [storageKey, state?.storage?.[storageKey] ?? null]);
 
   // Account changed while Firestore was loading.
   if (
     !currentUser ||
-    currentUser.uid !== userId
+    currentUser.uid !== userId || epoch !== authEpoch
   ) {
     return;
   }
 
-  entries.forEach(
-    ([storageKey, value]) => {
-      const normalizedValue =
-        normalizeCloudValue(value);
+  const normalizedEntries = entries.map(([key, value]) => [key, normalizeCloudValue(value, key)]);
+  normalizedEntries.forEach(
+    ([storageKey, normalizedValue]) => {
 
 if (normalizedValue === null) {
   localStorage.removeItem(
@@ -130,6 +124,8 @@ async function saveSpendItKeyToCloud(
   return;
 }
 
+const userId = currentUser.uid;
+const epoch = authEpoch;
 const previousValue =
   lastKnownValues.get(storageKey);
 
@@ -140,10 +136,11 @@ lastKnownValues.set(
 
   try {
     await saveUserStorageKey(
-      currentUser.uid,
+      userId,
       APP_NAME,
       storageKey,
-      rawValue
+      rawValue,
+      { expectedValue: previousValue, isCurrentSession: () => epoch === authEpoch && currentUser?.uid === userId }
     );
 
     console.log(
@@ -151,7 +148,7 @@ lastKnownValues.set(
     );
 } catch (error) {
   if (
-    lastKnownValues.get(storageKey) ===
+    epoch === authEpoch && lastKnownValues.get(storageKey) ===
     rawValue
   ) {
     lastKnownValues.set(
@@ -171,10 +168,12 @@ window.saveSpendItKeyToCloud =
   saveSpendItKeyToCloud;
 
 watchAuthState(async user => {
+  const epoch = ++authEpoch;
   currentUser = user;
   cloudReady = false;
 
   if (!user) {
+    window.resetWorthItCloudError?.();
     lastKnownValues.clear();
     
     STORAGE_KEYS.forEach(
@@ -204,11 +203,12 @@ watchAuthState(async user => {
 );
 
   } catch (error) {
+    if (epoch === authEpoch) window.failWorthItCloudLoading?.("Could not load Spending. Please check your connection and reload before making changes.");
     console.error(
       "SpendIt cloud load failed:",
       error
     );
   } finally {
-    finishSpendItCloudLoading(user);
+    if (epoch === authEpoch) finishSpendItCloudLoading(user);
   }
 });

@@ -176,11 +176,11 @@ let dashboardIncomeType = 'all';
     function loadEntries() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return seedDemoEntries();
+        if (!raw) return [];
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : seedDemoEntries();
+        return Array.isArray(parsed) ? parsed : [];
       } catch {
-        return seedDemoEntries();
+        return [];
       }
     }
 
@@ -2101,9 +2101,6 @@ function renderInsights(sorted) {
 }
 
 function renderAll(shouldAnimateChart = false) {
-  saveEntries();
-  saveCompanySettings();
-
   const existingCompanies = new Set(getSavedCompanies());
   hiddenCompanies = new Set([...hiddenCompanies].filter(name => existingCompanies.has(name)));
 
@@ -2290,6 +2287,7 @@ async function confirmDeleteEntry() {
         pendingDeleteEntryId
     );
 
+  saveEntries();
   closeDeleteEntryModal();
 
   renderAll();
@@ -2989,6 +2987,8 @@ spendItRecordId:
   );
 }
 
+saveEntries();
+saveCompanySettings();
 renderAll();
 
 try {

@@ -497,7 +497,7 @@ renderSavingsSummary(goals)
             <div
               class="savings-goal-name"
               contenteditable="true"
-              onblur="updateSavingsField('${goal.id}', 'name', this.innerText)"
+              onblur="updateSavingsField(${worthItHandlerArg(goal.id)}, 'name', this.innerText)"
             >${escapeWorthItHtml(goal.name)}</div>
 
 <div class="savings-goal-meta">
@@ -507,7 +507,7 @@ renderSavingsSummary(goals)
 </div>
           </div>
 
-          <button class="wishlist-delete-btn" onclick="openSavingsDeleteModal('${goal.id}')">🗑</button>
+          <button class="wishlist-delete-btn" onclick="openSavingsDeleteModal(${worthItHandlerArg(goal.id)})">🗑</button>
         </div>
 
         <div class="savings-progress-row">
@@ -523,7 +523,7 @@ renderSavingsSummary(goals)
             <div
               class="savings-editable"
               contenteditable="true"
-              onblur="updateSavingsField('${goal.id}', 'target', this.innerText)"
+              onblur="updateSavingsField(${worthItHandlerArg(goal.id)}, 'target', this.innerText)"
             >₱${target.toLocaleString()}</div>
           </div>
 
@@ -532,7 +532,7 @@ renderSavingsSummary(goals)
             <div
               class="savings-editable"
               contenteditable="true"
-              onblur="updateSavingsField('${goal.id}', 'saved', this.innerText)"
+              onblur="updateSavingsField(${worthItHandlerArg(goal.id)}, 'saved', this.innerText)"
             >₱${saved.toLocaleString()}</div>
           </div>
 
@@ -545,7 +545,7 @@ renderSavingsSummary(goals)
             <label>Stored in</label>
             <select
               class="savings-account-select"
-              onchange="updateSavingsGoalAccount('${goal.id}', this.value)"
+              onchange="updateSavingsGoalAccount(${worthItHandlerArg(goal.id)}, this.value)"
               ${spendItAccounts.length ? "" : "disabled"}
             >
               ${goal.accountId && !linkedAccount

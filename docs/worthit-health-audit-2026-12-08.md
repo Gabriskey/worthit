@@ -1,5 +1,7 @@
 # WorthIt Health Audit - 2026-12-08
 
+Follow-up: the approved remaining bug fixes are described in [WorthIt audit fixes and user guide](worthit-audit-fixes-2026-12-08.md). This original report records the audit baseline; its outstanding-finding descriptions are historical, not the current implementation status.
+
 ## 1. Executive Summary
 
 Baseline: `ed15b553db2df0c3c31a0755d94e75a13d2c01d6` (`Polish Spending entry modal and account summary`).

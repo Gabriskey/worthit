@@ -50,13 +50,7 @@ function loadWishlistItemsForNetWorth() {
 }
 
 function getCurrentMonthPlannerTotal() {
-  const data = loadData()
-  const currentMonth = months[new Date().getMonth()]
-  const entries = data[currentMonth] || []
-
-  return entries.reduce((sum, item) => {
-    return sum + Number(item.amount || 0)
-  }, 0)
+  return WorthItNetWorthCalculator.calculatePlannerMonthlyTotal(loadData(), getCurrentLocalDateKey())
 }
 
 function setMoney(id, value) {
@@ -94,7 +88,7 @@ function renderNetWorthPage() {
   const totalSavings = savings.reduce((sum, goal) => sum + Number(goal.saved || 0), 0)
   const wishlistValue = wishlist.reduce((sum, item) => sum + Number(item.price || 0), 0)
   const plannerBurn = getCurrentMonthPlannerTotal()
-  const monthlyBurn = plannerBurn + payoffStats.monthlyDue
+  const monthlyBurn = plannerBurn + payoffStats.manualMonthlyDue
 
   const netWorth = netWorthCalculation.netWorth
 
@@ -191,7 +185,7 @@ renderNetWorthList(
       `
         <div class="networth-row">
           <strong>Payoff Monthly Payments</strong>
-          <span>${formatCurrency(payoffStats.monthlyDue)}</span>
+          <span>${formatCurrency(payoffStats.manualMonthlyDue)}</span>
         </div>
       `,
       `

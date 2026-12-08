@@ -77,19 +77,25 @@
 
     Object.entries(financePlanner || {}).forEach(([month, entries]) => {
       const monthIndex = MONTHS.indexOf(month)
-      if (monthIndex < currentMonthIndex || !Array.isArray(entries)) return
+      if (monthIndex < 0 || !Array.isArray(entries)) return
 
       entries.forEach(entry => {
+        const explicitTotal = Number(entry.installmentTotal || 0)
+        if (entry.recurring !== true && !(Number.isFinite(explicitTotal) && explicitTotal > 0)) return
+        if (entry.date && String(entry.date).slice(0, 7) < String(asOfDate).slice(0, 7)) return
+        if (!entry.date && monthIndex < currentMonthIndex) return
         const label = String(entry.label || "").trim()
         if (!label) return
 
-        const key = label.toLowerCase()
+        const key = entry.installmentSeriesId
+          ? `series:${entry.installmentSeriesId}`
+          : `legacy:${label.toLowerCase()}`
         const amount = Number(entry.amount || 0)
         const total = Number(entry.installmentTotal || 0)
 
         if (!grouped[key]) {
           grouped[key] = {
-            id: `planner_${key.replace(/[^a-z0-9]+/g, "_")}`,
+            id: `planner_${encodeURIComponent(key)}`,
             name: label,
             total: 0,
             paid: 0,
@@ -97,6 +103,7 @@
             dueDay: entry.date ? Number(String(entry.date).split("-")[2]) : 1,
             category: "Planner Installment",
             source: "planner",
+            installmentSeriesId: entry.installmentSeriesId || "",
             months: new Set(),
             entryCount: 0
           }
@@ -111,16 +118,16 @@
     })
 
     return Object.values(grouped)
-      .filter(item => item.months.size >= 2)
+      .filter(item => item.entryCount > 0)
       .map(item => {
         const estimatedTotal = item.total > 0
           ? item.total
           : item.monthly * item.entryCount
 
-        return normalizePayoff({
+        return { ...normalizePayoff({
           ...item,
           total: estimatedTotal
-        })
+        }), installmentSeriesId: item.installmentSeriesId }
       })
   }
 
@@ -133,7 +140,7 @@
 
     return [
       ...manualPayoffs,
-      ...plannerPayoffs.filter(item => !manualNames.has(item.name.toLowerCase().trim()))
+      ...plannerPayoffs.filter(item => item.installmentSeriesId || !manualNames.has(item.name.toLowerCase().trim()))
     ]
   }
 
@@ -178,6 +185,10 @@
       (sum, payoff) => sum + payoff.effectiveMonthlyDue,
       0
     )
+    const manualMonthlyDue = calculatedPayoffs.reduce(
+      (sum, payoff) => sum + (payoff.source === "planner" ? 0 : payoff.effectiveMonthlyDue),
+      0
+    )
     const entryCount = calculatedPayoffs.reduce(
       (sum, payoff) => sum + Number(payoff.entryCount || 1),
       0
@@ -189,7 +200,8 @@
       totalPaid,
       totalRemaining,
       monthlyDue,
-      activeCount: calculatedPayoffs.length,
+      manualMonthlyDue,
+      activeCount: calculatedPayoffs.filter(payoff => Number(payoff.total || 0) > Number(payoff.paid || 0)).length,
       entryCount
     }
   }
@@ -216,12 +228,21 @@
     }
   }
 
+  function calculatePlannerMonthlyTotal(financePlanner, asOfDate) {
+    const month = MONTHS[asOfMonthIndex(asOfDate)]
+    return arrayValue(financePlanner?.[month]).reduce((sum, entry) => {
+      if (entry.date && String(entry.date).slice(0, 7) !== String(asOfDate).slice(0, 7)) return sum
+      return sum + Number(entry.amount || 0)
+    }, 0)
+  }
+
   const api = {
     calculateSpendItAccountBalance,
     getAccountBalances,
     getRecurringPlannerPayoffs,
     getCombinedPayoffs,
     calculatePayoffStats,
+    calculatePlannerMonthlyTotal,
     calculateNetWorth
   }
 
