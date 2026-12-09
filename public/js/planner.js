@@ -300,15 +300,15 @@ const safeLink = e.link
   
 rows+=`
 <tr class="${dueStatus}">
-<td tabindex="0" onclick="handleSelect(this)" ondblclick="enableEdit(this)"
+<td data-mobile-label="Item" tabindex="0" onclick="handleSelect(this); if (window.matchMedia('(max-width: 700px)').matches) enableEdit(this)" ondblclick="enableEdit(this)"
 onblur="updateField('${m}',${i},'label',this.textContent)">${escapeWorthItHtml(e.label||"")}</td>
 
-<td class="amount-cell" tabindex="0" onclick="handleSelect(this)" ondblclick="enableEdit(this)"
+<td data-mobile-label="Planned amount" class="amount-cell" inputmode="decimal" tabindex="0" onclick="handleSelect(this); if (window.matchMedia('(max-width: 700px)').matches) enableEdit(this)" ondblclick="enableEdit(this)"
 onblur="updateField('${m}',${i},'amount',this.textContent)">${escapeWorthItHtml(e.amount||"")}</td>
-<td tabindex="0" class="priority-cell priority-${p}"
+<td data-mobile-label="Priority - tap to change" tabindex="0" class="priority-cell priority-${p}"
 onclick="cyclePriority('${m}',${i})">${p}</td>
 
-<td tabindex="0" class="planner-due-cell" onclick="openPlannerDateModal('${m}', ${i})">
+<td data-mobile-label="Due date" tabindex="0" class="planner-due-cell" onclick="openPlannerDateModal('${m}', ${i})">
   ${e.date
   ? `<span>${formatPlannerDueDate(e.date)}</span>`
   : `<button class="planner-due-add-btn" type="button">Add Date</button>`
@@ -323,7 +323,7 @@ onclick="cyclePriority('${m}',${i})">${p}</td>
   <button class="wishlist-owned-btn" type="button" onclick="markPlannerPurchased('${m}', ${i})">
     Mark as purchased
   </button>
-  <span class="remove-btn" onclick="removeExpense('${m}',${i})">✕</span>
+  <button type="button" class="remove-btn" aria-label="Delete planner item" onclick="removeExpense('${m}',${i})">&#215;</button>
 </td>
 </tr>`
     })
@@ -732,8 +732,8 @@ function renderPlannerPurchaseModal() {
       ${summary}
       <p class="planner-purchase-description">Choose how to record this completed purchase.</p>
       <div class="planner-purchase-choice-actions">
-        <button class="btn btn-primary" type="button" onclick="openPlannerPurchaseAddToSpending()">Add to Spending</button>
-        <button class="btn btn-secondary" type="button" onclick="openPlannerPurchaseLinkExisting()">Link Existing Spending</button>
+        <button class="btn btn-primary" type="button" onclick="openPlannerPurchaseAddToSpending()">Add to Wallet</button>
+        <button class="btn btn-secondary" type="button" onclick="openPlannerPurchaseLinkExisting()">Link Existing Wallet</button>
       </div>
       <div class="planner-purchase-footer">
         <button class="btn btn-secondary" type="button" onclick="closePlannerPurchaseModal()">Cancel</button>
@@ -746,7 +746,7 @@ function renderPlannerPurchaseModal() {
     content.innerHTML = `
       <h3>Complete Purchase</h3>
       ${summary}
-      <p class="planner-purchase-description">Loading current Spending data...</p>
+      <p class="planner-purchase-description">Loading current Wallet data...</p>
       <div class="planner-purchase-footer">
         <button class="btn btn-secondary" type="button" onclick="closePlannerPurchaseModal()">Cancel</button>
       </div>
@@ -760,9 +760,9 @@ function renderPlannerPurchaseModal() {
 
     if (!accounts.length) {
       content.innerHTML = `
-        <h3>Add to Spending</h3>
+        <h3>Add to Wallet</h3>
         ${summary}
-        <p class="planner-purchase-description">Create a Spending account first, then return here to complete this purchase.</p>
+        <p class="planner-purchase-description">Create a Wallet account first, then return here to complete this purchase.</p>
         <div class="planner-purchase-footer">
           <button class="btn btn-secondary" type="button" onclick="openPlannerPurchaseChoice()">Back</button>
           <button class="btn btn-secondary" type="button" onclick="closePlannerPurchaseModal()">Cancel</button>
@@ -772,7 +772,7 @@ function renderPlannerPurchaseModal() {
     }
 
     content.innerHTML = `
-      <h3>Add to Spending</h3>
+      <h3>Add to Wallet</h3>
       ${summary}
       <div class="form-group">
         <label class="payoff-form-label" for="plannerPurchaseAccount">Account</label>
@@ -828,7 +828,7 @@ function renderPlannerPurchaseModal() {
   )
 
   content.innerHTML = `
-    <h3>Link Existing Spending</h3>
+    <h3>Link Existing Wallet</h3>
     ${summary}
     <p class="planner-purchase-description">Choose one existing normal expense. Its amount will not be changed.</p>
     <div class="planner-purchase-record-list">
@@ -844,7 +844,7 @@ function renderPlannerPurchaseModal() {
             <small>${escapePlannerPurchaseHtml(detail)}</small>
           </button>
         `
-      }).join("") : `<div class="wishlist-table-empty">No eligible Spending expenses are available.</div>`}
+      }).join("") : `<div class="wishlist-table-empty">No eligible Wallet expenses are available.</div>`}
     </div>
     <div class="planner-purchase-footer">
       <button class="btn btn-secondary" type="button" onclick="openPlannerPurchaseChoice()">Back</button>
@@ -865,7 +865,7 @@ function openPlannerPurchaseChoice() {
 
 async function loadPlannerPurchaseContext(step) {
   if (!window.PlannerSpendItPurchase) {
-    await window.WorthItModal.notice("The Spending purchase service is still loading. Please try again.")
+    await window.WorthItModal.notice("The Wallet purchase service is still loading. Please try again.")
     return
   }
 
@@ -879,7 +879,7 @@ async function loadPlannerPurchaseContext(step) {
   } catch (error) {
     plannerPurchaseStep = "choice"
     renderPlannerPurchaseModal()
-    await window.WorthItModal.notice(error.message || "Could not load current Spending data.")
+    await window.WorthItModal.notice(error.message || "Could not load current Wallet data.")
   }
 }
 
@@ -948,7 +948,7 @@ async function savePlannerPurchaseExpense() {
     await window.PlannerSpendItPurchase.createPlannerPurchaseExpense(input, { ...plannerPurchaseTarget })
     finalizePlannerPurchase()
   } catch (error) {
-    await window.WorthItModal.notice(error.message || "Could not add the Spending expense. The Planner item is unchanged.")
+    await window.WorthItModal.notice(error.message || "Could not add the Wallet expense. The Planner item is unchanged.")
     setPlannerPurchaseSubmitting(false)
     renderPlannerPurchaseModal()
   }
@@ -979,7 +979,7 @@ async function linkExistingPlannerPurchaseExpense() {
     )
     finalizePlannerPurchase()
   } catch (error) {
-    await window.WorthItModal.notice(error.message || "Could not link this Spending expense. The Planner item is unchanged.")
+    await window.WorthItModal.notice(error.message || "Could not link this Wallet expense. The Planner item is unchanged.")
     setPlannerPurchaseSubmitting(false)
     renderPlannerPurchaseModal()
   }
@@ -1035,7 +1035,7 @@ function loadPlannerPurchasedSpendItContext(items) {
       plannerPurchasedSpendItContext = context
     })
     .catch(error => {
-      console.warn("Could not load Spending details for purchased items:", error)
+      console.warn("Could not load Wallet details for purchased items:", error)
       plannerPurchasedSpendItLookupFailed = true
     })
     .finally(() => {
@@ -1049,12 +1049,12 @@ function renderPlannerPurchasedSpendItDetails(item, recordsById, accountsById) {
 
   if (!plannerPurchasedSpendItContext) {
     const message = plannerPurchasedSpendItLookupInFlight
-      ? "Loading Spending details..."
-      : "Spending details unavailable"
+      ? "Loading Wallet details..."
+      : "Wallet details unavailable"
 
     return `
       <div class="planner-purchased-spending-link">
-        <span class="planner-purchased-spending-label">Linked to Spending</span>
+        <span class="planner-purchased-spending-label">Linked to Wallet</span>
         <small>${message}</small>
       </div>
     `
@@ -1065,8 +1065,8 @@ function renderPlannerPurchasedSpendItDetails(item, recordsById, accountsById) {
   if (!record) {
     return `
       <div class="planner-purchased-spending-link">
-        <span class="planner-purchased-spending-label">Linked to Spending</span>
-        <small>Linked Spending entry was removed</small>
+        <span class="planner-purchased-spending-label">Linked to Wallet</span>
+        <small>Linked Wallet entry was removed</small>
       </div>
     `
   }
@@ -1082,10 +1082,10 @@ function renderPlannerPurchasedSpendItDetails(item, recordsById, accountsById) {
     .map(escapePlannerPurchaseHtml)
     .join(" / ")
   const linkLabel = item.spendingLinkMode === "created"
-    ? "Added to Spending"
+    ? "Added to Wallet"
     : item.spendingLinkMode === "existing"
-      ? "Linked to existing Spending entry"
-      : "Linked to Spending"
+      ? "Linked to existing Wallet entry"
+      : "Linked to Wallet"
   const accountName = escapePlannerPurchaseHtml(account?.name || "Account unavailable")
   const date = record.date
     ? formatPlannerDueDate(record.date)
@@ -1318,51 +1318,13 @@ function closePlannerDateModal() {
 function renderPlannerDateCalendar() {
   const calendar = document.getElementById("plannerDateCalendar")
   if (!calendar) return
-
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  const year = plannerCalendarMonth.getFullYear()
-  const monthIndex = plannerCalendarMonth.getMonth()
-  const firstDay = new Date(year, monthIndex, 1)
-  const lastDay = new Date(year, monthIndex + 1, 0)
-
-  let days = ""
-
-  for (let i = 0; i < firstDay.getDay(); i++) days += `<div></div>`
-
-  for (let day = 1; day <= lastDay.getDate(); day++) {
-    const date = new Date(year, monthIndex, day)
-    date.setHours(0, 0, 0, 0)
-
-    const dateStr = toDateInputValue(date)
-    const isPast = date < today
-
-    days += `
-      <button
-        type="button"
-        class="wishlist-date-option ${isPast ? "disabled" : ""}"
-        ${isPast ? "disabled" : ""}
-        data-date="${dateStr}"
-      >
-        ${day}
-      </button>
-    `
-  }
-
-  calendar.innerHTML = `
-    <div class="wishlist-date-picker-header">
-      <button type="button" class="btn btn-secondary" onclick="changePlannerCalendarMonth(-1)">‹</button>
-      <strong>${months[monthIndex]} ${year}</strong>
-      <button type="button" class="btn btn-secondary" onclick="changePlannerCalendarMonth(1)">›</button>
-    </div>
-
-    <div class="wishlist-date-weekdays">
-      <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
-    </div>
-
-    <div class="wishlist-date-grid">${days}</div>
-  `
+  window.WorthItCalendar.render(calendar, {
+    month: plannerCalendarMonth,
+    selected: loadData()[plannerDateTarget?.month]?.[plannerDateTarget?.index]?.date || "",
+    min: window.WorthItCalendar.today(),
+    onSelect: choosePlannerDate,
+    onMonthChange: month => { plannerCalendarMonth = month; renderPlannerDateCalendar() }
+  })
 }
 
 function changePlannerCalendarMonth(direction) {

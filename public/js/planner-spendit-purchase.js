@@ -63,7 +63,7 @@ async function requireSignedInUser() {
   await authStateReady
 
   if (!currentUser) {
-    throw new Error("Sign in to add or link a Spending expense.")
+    throw new Error("Sign in to add or link a Wallet expense.")
   }
 
   return { uid: currentUser.uid, epoch: authEpoch }
@@ -115,11 +115,11 @@ async function loadSpendItPurchaseContext() {
 
   const accounts = parseStorageArray(
     storageValue(spendItState, ACCOUNT_KEY),
-    "Spending accounts"
+    "Wallet accounts"
   )
   const records = parseStorageArray(
     storageValue(spendItState, RECORD_KEY),
-    "Spending records"
+    "Wallet records"
   )
   const purchasedItems = parseStorageArray(
     storageValue(planItState, PURCHASED_ITEMS_KEY),
@@ -167,7 +167,7 @@ function normalizeExpenseInput(input, accounts) {
   const categoryDefinition = categories.find(item => item.name === category)
 
   if (!accountId || accounts.filter(account => String(account?.id) === accountId).length !== 1) {
-    throw new Error("Choose an existing Spending account.")
+    throw new Error("Choose an existing Wallet account.")
   }
 
   if (!description) {
@@ -187,11 +187,11 @@ function normalizeExpenseInput(input, accounts) {
   }
 
   if (!categoryDefinition || category === "Income") {
-    throw new Error("Choose a Spending category.")
+    throw new Error("Choose a Wallet category.")
   }
 
   if (subcategory && !categoryDefinition.subs.includes(subcategory)) {
-    throw new Error("Choose a valid Spending subcategory.")
+    throw new Error("Choose a valid Wallet subcategory.")
   }
 
   return {
@@ -271,7 +271,7 @@ async function completePlannerPurchase(input, selectedRecordId, suppliedTarget, 
   const recordId = mode === "created"
     ? `planner_purchase_${encodeURIComponent(target.purchaseId)}`
     : String(selectedRecordId || "")
-  if (!recordId) throw new Error("Choose a Spending expense to link.")
+  if (!recordId) throw new Error("Choose a Wallet expense to link.")
   const user = await requireSignedInUser()
   assertCurrentUser(user)
   requirePlanItReady()
@@ -284,8 +284,8 @@ async function completePlannerPurchase(input, selectedRecordId, suppliedTarget, 
     requirePlanItReady()
     const spendItState = freshStates.get(SPENDIT_APP)
     const planItState = freshStates.get(PLANIT_APP)
-    const accounts = parseStorageArray(storageValue(spendItState, ACCOUNT_KEY), "Spending accounts")
-    const records = parseStorageArray(storageValue(spendItState, RECORD_KEY), "Spending records")
+    const accounts = parseStorageArray(storageValue(spendItState, ACCOUNT_KEY), "Wallet accounts")
+    const records = parseStorageArray(storageValue(spendItState, RECORD_KEY), "Wallet records")
     const purchasedItems = parseStorageArray(storageValue(planItState, PURCHASED_ITEMS_KEY), "purchase history")
     const wishlistItems = parseStorageArray(storageValue(planItState, WISHLIST_KEY), "Wishlist items")
     const planner = readPlanner(planItState)
@@ -338,7 +338,7 @@ async function completePlannerPurchase(input, selectedRecordId, suppliedTarget, 
       if (recordMatches.length) conflict()
       record = { id: recordId, createdAt, type: "expense", ...normalizeExpenseInput(expenseInput, accounts) }
     } else if (recordMatches.length !== 1 || !isNormalExpense(record, accounts)) {
-      throw new Error("This Spending expense is no longer available to link. Refresh the list and choose another expense.")
+      throw new Error("This Wallet expense is no longer available to link. Refresh the list and choose another expense.")
     }
 
     if (target.item.wishlistId) {

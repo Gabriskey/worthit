@@ -108,7 +108,7 @@
 
   <div class="field">
     <label for="spendItAccountSelect">
-      Deposit to Spending account
+      Deposit to Wallet account
     </label>
 
     <select
@@ -118,7 +118,7 @@
       disabled
     >
       <option value="">
-        Loading Spending accounts...
+        Loading Wallet accounts...
       </option>
     </select>
   </div>
@@ -396,11 +396,11 @@
 <div id="spendItAccountModalBackdrop" class="modal-backdrop" aria-hidden="true">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="spendItAccountModalTitle">
     <div class="modal-header">
-      <h3 id="spendItAccountModalTitle">No Spending account available</h3>
+      <h3 id="spendItAccountModalTitle">No Wallet account available</h3>
       <button class="btn" type="button" id="closeSpendItAccountModalBtn">Close</button>
     </div>
 
-    <p class="hint">Create a Spending account first so this income has somewhere to be saved.</p>
+    <p class="hint">Create a Wallet account first so this income has somewhere to be saved.</p>
 
     <form class="form" id="createSpendItAccountForm">
       <div class="field">
@@ -432,7 +432,7 @@
 
       <div class="modal-actions">
         <button class="btn" type="button" id="cancelSpendItAccountModalBtn">Cancel</button>
-        <button class="btn primary" id="createSpendItAccountSubmitBtn" type="submit">Create Spending Account</button>
+        <button class="btn primary" id="createSpendItAccountSubmitBtn" type="submit">Create Wallet Account</button>
       </div>
     </form>
   </div>
@@ -481,7 +481,7 @@
       >
 
       <span>
-        Also delete the linked income record in Spending
+        Also delete the linked income record in Wallet
       </span>
     </label>
 
@@ -510,7 +510,8 @@
   <script src="../js/worthit-modal.js"></script>
   <script src="../js/networth-calculator.js"></script>
   <script src="../js/networth-history.js"></script>
-  <script src="../js/earnit-app.js"></script>
+  <script src="../js/worthit-calendar.js"></script>
+<script src="../js/earnit-app.js"></script>
 
 <script src="../js/worthit-shell.js"></script>
 

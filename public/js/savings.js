@@ -94,7 +94,7 @@ function populateSavingsAccountSelect() {
   placeholder.value = ""
   placeholder.textContent = accounts.length
     ? "Choose where this savings is stored"
-    : "No Spending accounts found"
+    : "No Wallet accounts found"
 
   select.appendChild(placeholder)
 
@@ -200,7 +200,7 @@ function addSavingsGoal() {
   }
 
   if (!accountId) {
-  showToast("Please choose a Spending account")
+  showToast("Please choose a Wallet account")
   accountInput?.focus()
   return
 }
@@ -210,7 +210,7 @@ function addSavingsGoal() {
   const accountBalance = getSpendItBalanceForSavings(accountId)
 
 if (accountBalance === null) {
-  showToast("Selected Spending account was not found")
+  showToast("Selected Wallet account was not found")
   return
 }
 
@@ -301,7 +301,7 @@ if (key === "saved") {
   const accountId = String(goal.accountId || "")
 
   if (!accountId) {
-    showToast("This goal has no Spending account assigned")
+    showToast("This goal has no Wallet account assigned")
     renderSavingsPage()
     return
   }
@@ -309,7 +309,7 @@ if (key === "saved") {
   const accountBalance = getSpendItBalanceForSavings(accountId)
 
   if (accountBalance === null) {
-    showToast("Linked Spending account was not found")
+    showToast("Linked Wallet account was not found")
     renderSavingsPage()
     return
   }
@@ -354,7 +354,7 @@ function updateSavingsGoalAccount(id, value) {
   const accountId = String(value || "")
 
   if (!accountId) {
-    showToast("Choose a Spending account")
+    showToast("Choose a Wallet account")
     renderSavingsPage()
     return
   }
@@ -364,7 +364,7 @@ function updateSavingsGoalAccount(id, value) {
   const accountBalance = getSpendItBalanceForSavings(accountId)
 
   if (accountBalance === null) {
-    showToast("Selected Spending account was not found")
+    showToast("Selected Wallet account was not found")
     renderSavingsPage()
     return
   }
@@ -555,7 +555,7 @@ renderSavingsSummary(goals)
                 ? `<option value="" selected disabled>No account assigned</option>`
                 : ""}
               ${!spendItAccounts.length
-                ? `<option value="" selected>No Spending accounts found</option>`
+                ? `<option value="" selected>No Wallet accounts found</option>`
                 : accountOptions}
             </select>
           </div>

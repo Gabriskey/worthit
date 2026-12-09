@@ -491,7 +491,7 @@ function setAccountDeleteVisibility(isVisible){
 
 function accountDependencyMessage(account, counts){
   const dependencies = [
-    [counts.records, 'Spending record'],
+    [counts.records, 'Wallet record'],
     [counts.earnItEntries, 'Income entry'],
     [counts.savingsGoals, 'Savings goal']
   ].filter(([count]) => count > 0);
@@ -1307,7 +1307,7 @@ function renderDashboardKpis(){
   setText('kpiEssentialSpend', `${essentialPercent.toFixed(1)}%`);
   setText('kpiSavingsHint', income ? (savingsRate >= 20 ? 'Great! Exceeding the 20% rule' : 'Below the 20% savings goal') : 'No income in this range');
   setText('kpiAvgDailyHint', `Based on ${money(expense)} spend over ${days} days`);
-  setText('kpiEssentialHint', `${money(essential)} of ${money(expense)} total spending`);
+  setText('kpiEssentialHint', `${money(essential)} of ${money(expense)} total expenses`);
 }
 function renderDashboardHeatmap(){
   const wrap = document.getElementById('expenseHeatmap');
@@ -1536,8 +1536,8 @@ function renderDashboardSpendingMixChart(){
   clearCanvas(canvas);
 
   if (!data.length) {
-    drawEmptyChart(ctx, 'No spending mix yet.');
-    listWrap.innerHTML = '<div class="empty">No category spending yet.</div>';
+    drawEmptyChart(ctx, 'No expense mix yet.');
+    listWrap.innerHTML = '<div class="empty">No category expenses yet.</div>';
     return;
   }
 
@@ -2214,7 +2214,7 @@ function chooseCategory(category, subcategory = ''){
   closeCategoryPicker();
 }
 
-// Spending does not load shared.js. Keep event arguments self-contained here.
+// Wallet does not load shared.js. Keep event arguments self-contained here.
 function spendItHandlerArg(value){
   return escapeHtml(JSON.stringify(String(value)));
 }

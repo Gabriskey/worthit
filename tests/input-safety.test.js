@@ -349,7 +349,7 @@ test("nonfinite operands, malformed numbers, arithmetic overflow and digit overf
   assert.match(f.notices.at(-1), /finite/)
 })
 
-test("Spending keeps its valid sequential arithmetic and operator replacement behavior", () => {
+test("Wallet keeps its valid sequential arithmetic and operator replacement behavior", () => {
   for (const [keys, amount] of [["2+3*4", 20], ["1.2+0.1", 1.3], ["2+*3", 6], ["5-2", 3], ["5/2", 2.5]]) {
     const f = spendingFixture()
     f.keys(keys)

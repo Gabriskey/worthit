@@ -145,7 +145,7 @@
       ["accountId", "fromId", "toId"])
     records.forEach(record => {
       if (!["income", "expense", "transfer"].includes(record.type)) {
-        throw new Error("Spending record must have an income, expense or transfer type.")
+        throw new Error("Wallet record must have an income, expense or transfer type.")
       }
     })
     validateRecords(payoffs, "worthitPayoffs",

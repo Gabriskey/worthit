@@ -272,7 +272,7 @@ function spendingFixture(id) {
     accountBalance: () => 0.75, accountIsEnabled: () => true, getAccountPreset: () => null,
     renderTransferAccountPickers() {}
   })
-  // Deliberately provide no shared helpers: Spending must work independently.
+  // Deliberately provide no shared helpers: Wallet must work independently.
   delete f.context.escapeWorthItHtml
   delete f.context.worthItHandlerArg
   load(f.context, "spendit-app.js", "escapeHtml", "spendItHandlerArg", "safeSpendItAccountColor",
@@ -284,7 +284,7 @@ function spendingFixture(id) {
   return { ...f, accounts, records }
 }
 
-test("Spending nested record/transfer edit, delete, account click and keyboard handlers preserve IDs", () => {
+test("Wallet nested record/transfer edit, delete, account click and keyboard handlers preserve IDs", () => {
   for (const id of ids) {
     const { context, element, accounts, records } = spendingFixture(id)
     const before = JSON.stringify(accounts)
@@ -312,7 +312,7 @@ test("Spending nested record/transfer edit, delete, account click and keyboard h
   }
 })
 
-test("Spending account CSS permits only hex colors, with a render-only fallback", () => {
+test("Wallet account CSS permits only hex colors, with a render-only fallback", () => {
   const { context, accounts } = spendingFixture("test")
   for (const color of ["#abc", "#ABCD", "#123456", "#12345678"]) {
     assert.equal(context.safeSpendItAccountColor(color), color)

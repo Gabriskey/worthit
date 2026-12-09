@@ -31,7 +31,7 @@ Do not create duplicate root copies of files that already belong inside `/public
 
 WorthIt's visible navigation order is:
 
-`Dashboard | Income | Spending | Wishlist | Planner | Savings | Net Worth`
+`Dashboard | Income | Wallet | Wishlist | Planner | Savings | Net Worth`
 
 Preserve this order for future visible navigation changes unless the user requests otherwise.
 
@@ -39,7 +39,7 @@ Preserve this order for future visible navigation changes unless the user reques
 | --- | --- | --- |
 | Dashboard | Home, `/` | Read-only dashboard |
 | Income | EarnIt, `/earnit/` | `earnit` Firestore app document |
-| Spending | SpendIt, `/spendit/` | `spendit` Firestore app document |
+| Wallet | SpendIt, `/spendit/` | `spendit` Firestore app document |
 | Wishlist | `/wishlist.html` | Owned and synced internally by PlanIt, in the `planit` Firestore app document |
 | Planner | PlanIt, `/planner.html` | `planit` Firestore app document |
 | Savings | SaveIt, `/savings.html` | `saveit` Firestore app document |
@@ -47,7 +47,7 @@ Preserve this order for future visible navigation changes unless the user reques
 
 The plain-language names are user-facing only. Do not rename internal implementation identifiers unless the user explicitly requests an architecture or data migration. In particular, preserve existing filenames, app-name values such as `earnit`, `spendit`, `planit`, and `saveit`, `source: "earnit"`, `spendItAccountId`, `spendItRecordId`, cloud-save helpers such as `savePlanItKeyToCloud()` and `saveSaveItToCloud()`, Firestore document names, localStorage keys, routes, and folder names.
 
-Do not perform broad internal search-and-replace operations such as `EarnIt` to `Income`, `SpendIt` to `Spending`, `PlanIt` to `Planner`, `SaveIt` to `Savings`, or `OwnIt` to `Net Worth`.
+Do not perform broad internal search-and-replace operations such as `EarnIt` to `Income`, `SpendIt` to `Wallet`, `PlanIt` to `Planner`, `SaveIt` to `Savings`, or `OwnIt` to `Net Worth`.
 
 ### Wishlist And Planner
 
@@ -113,7 +113,7 @@ When changing synchronization logic:
 
 ## Net Worth History V1
 
-Net Worth history is captured client-side only when a signed-in user opens a normal WorthIt section on the 1st or 15th of the month in `Asia/Manila`, beginning on `2026-09-15`. Each date uses one document at `users/{uid}/netWorthSnapshots/{YYYY-MM-DD}`. The current eligible-day snapshot is refreshed after relevant Spending or PlanIt source saves; after that Manila date ends, it becomes historical and locked. Missed dates remain missing; never backfill or fake a historical date.
+Net Worth history is captured client-side only when a signed-in user opens a normal WorthIt section on the 1st or 15th of the month in `Asia/Manila`, beginning on `2026-09-15`. Each date uses one document at `users/{uid}/netWorthSnapshots/{YYYY-MM-DD}`. The current eligible-day snapshot is refreshed after relevant Wallet or PlanIt source saves; after that Manila date ends, it becomes historical and locked. Missed dates remain missing; never backfill or fake a historical date.
 
 If WorthIt later moves to Blaze, a scheduler/backend capture may be added so snapshots can run while the app is closed. It must reuse the canonical Net Worth calculator and must never fabricate or backdate snapshots.
 

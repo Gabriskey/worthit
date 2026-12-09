@@ -217,7 +217,7 @@ if (typeof vm.SourceTextModule !== "function") {
         assert.ok(result.blockers.some(message => /Purchased item.*expense and account/.test(message)))
       }
       const incomplete = plan(api, mode, data({ purchases: [purchase({ spendItRecordId: "" })] }))
-      assert.ok(incomplete.blockers.some(message => /incomplete Spending link/.test(message)))
+      assert.ok(incomplete.blockers.some(message => /incomplete Wallet link/.test(message)))
     }
   })
 
@@ -238,7 +238,7 @@ if (typeof vm.SourceTextModule !== "function") {
     }
   })
 
-  test("Spending replacement checks surviving purchases and blocks newly broken links", async () => {
+  test("Wallet replacement checks surviving purchases and blocks newly broken links", async () => {
     const { api } = await fixture()
     const current = data({ records: [expense()], purchases: [purchase()] })
     for (const records of [[], [{ ...expense(), type: "income" }]]) {
@@ -269,7 +269,7 @@ if (typeof vm.SourceTextModule !== "function") {
       assert.equal(linked.blockers.length, 0)
       assert.equal(linked.warnings.length, 0)
       const missing = plan(api, mode, incoming, data(), ["planit"])
-      assert.equal(missing.warnings.length, 1, "Unselected backup Spending cannot prove a link")
+      assert.equal(missing.warnings.length, 1, "Unselected backup Wallet cannot prove a link")
     }
     const current = data({ records: [{ ...expense(), type: "income" }] })
     const conflict = plan(api, "add", incoming, current)
@@ -284,7 +284,7 @@ if (typeof vm.SourceTextModule !== "function") {
       .blockers.some(message => /Purchased item/.test(message)))
   })
 
-  test("actual Spending submit handler generates accepted fees, fee edits, and fee removal", async () => {
+  test("actual Wallet submit handler generates accepted fees, fee edits, and fee removal", async () => {
     const { api } = await fixture()
     let submit
     let sequence = 0

@@ -17,7 +17,7 @@ const APP_CONFIG = {
   },
 
   spendit: {
-    name: "Spending",
+    name: "Wallet",
     pages: []
   },
 
@@ -55,7 +55,7 @@ const APP_CONFIG = {
     },
     {
       key: "spendit",
-      label: "Spending",
+      label: "Wallet",
       path: "spendit/index.html"
     },
     {
@@ -191,7 +191,7 @@ const APP_CONFIG = {
         ${divider}
 
         <a
-          class="worthit-shell__link${activeClass}"
+          class="worthit-shell__link${activeClass}" ${item.key === activeApp ? 'aria-current="page"' : ""}
           href="${rootPath}${item.path}"
         >
           ${item.label}
@@ -262,6 +262,96 @@ const APP_CONFIG = {
     }
 
     return appConfig.pages[0]?.pageId || ""
+  }
+
+  function initializeMobileNavigation(shell) {
+    const inner = shell.querySelector('.worthit-shell__inner')
+    const nav = shell.querySelector('.worthit-shell__nav')
+    const theme = shell.querySelector('[data-worthit-theme-toggle]')
+    const navHome = document.createComment('navigation position')
+    const controlsHome = document.createComment('account controls position')
+    nav.before(navHome)
+    theme.before(controlsHome)
+    const toggle = document.createElement('button')
+    toggle.type = 'button'
+    toggle.className = 'worthit-shell__menu-toggle'
+    toggle.setAttribute('aria-label', 'Open navigation')
+    toggle.setAttribute('aria-controls', 'worthitMobileDrawer')
+    toggle.setAttribute('aria-expanded', 'false')
+    toggle.textContent = '\u2630'
+    const backdrop = document.createElement('div')
+    backdrop.className = 'worthit-shell__drawer-backdrop'
+    const drawer = document.createElement('div')
+    drawer.id = 'worthitMobileDrawer'
+    drawer.className = 'worthit-shell__drawer'
+    drawer.setAttribute('role', 'dialog')
+    drawer.setAttribute('aria-modal', 'true')
+    drawer.setAttribute('aria-label', 'WorthIt navigation')
+    drawer.inert = true
+    drawer.innerHTML = '<button type="button" class="worthit-shell__drawer-close" aria-label="Close navigation">&times;</button><h2>WorthIt</h2>'
+    inner.append(toggle, backdrop, drawer)
+    const close = drawer.querySelector('button')
+    const mobile = matchMedia('(max-width: 700px)')
+    let open = false, overflow = '', background = []
+    function setOpen(next, restoreFocus = true) {
+      if (next === open) return
+      open = next
+      shell.classList.toggle('worthit-shell--menu-open', open)
+      toggle.setAttribute('aria-expanded', String(open))
+      drawer.inert = !open
+      if (open) {
+        overflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        background = [...document.body.children].filter(el => el !== shell && !['SCRIPT', 'STYLE'].includes(el.tagName)).map(el => [el, el.inert])
+        background.forEach(([el]) => { el.inert = true })
+        shell.querySelector('.worthit-shell__main').inert = true
+        toggle.inert = true
+        requestAnimationFrame(() => { if (open) close.focus() })
+      } else {
+        document.body.style.overflow = overflow
+        background.forEach(([el, inert]) => { el.inert = inert })
+        shell.querySelector('.worthit-shell__main').inert = false
+        toggle.inert = false
+        if (restoreFocus) toggle.focus()
+      }
+    }
+    function arrange() {
+      const controls = shell.querySelector('.worthit-shell__actions') || theme
+      if (mobile.matches) {
+        if (nav.parentNode !== drawer) drawer.append(nav)
+        if (controls.parentNode !== drawer) drawer.append(controls)
+      } else {
+        setOpen(false, false)
+        navHome.after(nav)
+        controlsHome.after(controls)
+      }
+    }
+    toggle.addEventListener('click', () => setOpen(true))
+    close.addEventListener('click', () => setOpen(false))
+    backdrop.addEventListener('click', () => setOpen(false))
+    nav.addEventListener('click', event => { if (event.target.closest('a')) setOpen(false) })
+    // Restore the page before account actions open an external dialog or sign out.
+    drawer.addEventListener('click', event => {
+      const accountButton = event.target.closest('[data-worthit-account-button]')
+      if (event.target.closest('.worthit-shell__account-menu button') ||
+          (accountButton && accountButton.textContent.trim() === 'Sign in')) setOpen(false)
+    }, true)
+    document.addEventListener('keydown', event => {
+      if (!open) return
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false) }
+      if (event.key !== 'Tab') return
+      const targets = [...drawer.querySelectorAll('a[href], button, input, select, [tabindex="0"]')].filter(el => !el.disabled && el.getClientRects().length)
+      const first = targets[0], last = targets[targets.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+    })
+    mobile.addEventListener('change', arrange)
+    // Auth attaches the original account controls after shell initialization.
+    new MutationObserver(() => {
+      const controls = shell.querySelector('.worthit-shell__actions')
+      if (controls && mobile.matches && controls.parentNode !== drawer) drawer.append(controls)
+    }).observe(shell, {childList: true, subtree: true})
+    arrange()
   }
 
   function initializeWorthItShell() {
@@ -351,6 +441,7 @@ ${hasSubNavigation
 }
     `
 
+    initializeMobileNavigation(shell)
     const theme = getStoredTheme()
     applyWorthItTheme(theme, false)
 

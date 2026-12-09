@@ -83,7 +83,7 @@ function assertLinkedRecordIds(records, entries) {
       !isOwnedEarnItRecord(record, entry.id)
     )) {
       throw new Error(
-        "The linked Spending record belongs to another entry or is not verified as EarnIt income."
+        "The linked Wallet record belongs to another entry or is not verified as EarnIt income."
       );
     }
   }
@@ -128,13 +128,13 @@ function parseStorageArrayForMutation(value, label) {
         : value;
   } catch (error) {
     throw new Error(
-      `Could not verify the current Spending ${label}.`
+      `Could not verify the current Wallet ${label}.`
     );
   }
 
   if (!Array.isArray(parsed)) {
     throw new Error(
-      `Could not verify the current Spending ${label}.`
+      `Could not verify the current Wallet ${label}.`
     );
   }
 
@@ -175,7 +175,7 @@ function renderSpendItAccounts() {
 
   if (!spendItAccounts.length) {
     placeholder.textContent =
-      "No Spending accounts found";
+      "No Wallet accounts found";
 
     select.appendChild(
       placeholder
@@ -188,7 +188,7 @@ function renderSpendItAccounts() {
 
 
   placeholder.textContent =
-    "Choose Spending account";
+    "Choose Wallet account";
 
   select.appendChild(
     placeholder
@@ -267,7 +267,7 @@ async function createSpendItAccountForEarnIt(
 ) {
   if (!currentUser) {
     throw new Error(
-      "Sign in before creating a Spending account."
+      "Sign in before creating a Wallet account."
     );
   }
 

@@ -172,7 +172,7 @@ for (const op of operations) {
       const h = fixture();
       await h.auth("A");
       h.setRaw("A", op.key, raw);
-      await assert.rejects(op.run(h), /Could not verify the current Spending/);
+      await assert.rejects(op.run(h), /Could not verify the current Wallet/);
       assert.equal(h.saves.length, 0);
       assert.equal(h.raw("A", op.key), raw);
     }
@@ -236,7 +236,7 @@ for (const op of operations.filter(op => op.key === RECORDS)) {
           delete: () => h.api.deleteEarnItEntryFromSpendIt(linkedEntry),
           "bulk delete": () => h.api.deleteAllEarnItEntriesFromSpendIt([linkedEntry])
         };
-        await assert.rejects(calls[op.name](), /linked Spending record/);
+        await assert.rejects(calls[op.name](), /linked Wallet record/);
         assert.equal(h.saves.length, 0);
         assert.deepEqual(h.records(), records);
       }

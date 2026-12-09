@@ -1783,71 +1783,13 @@ function getLocalDate(dateStr) {
 function renderWishlistPlannerCalendar() {
   const calendar = document.getElementById("wishlistPlannerCalendar")
   if (!calendar) return
-
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  const year = wishlistCalendarMonth.getFullYear()
-  const monthIndex = wishlistCalendarMonth.getMonth()
-  const firstDay = new Date(year, monthIndex, 1)
-  const lastDay = new Date(year, monthIndex + 1, 0)
-
-  const canGoBack =
-    year > today.getFullYear() ||
-    (year === today.getFullYear() && monthIndex > today.getMonth())
-
-  let days = ""
-
-  for (let i = 0; i < firstDay.getDay(); i++) {
-    days += `<div></div>`
-  }
-
-  for (let day = 1; day <= lastDay.getDate(); day++) {
-    const date = new Date(year, monthIndex, day)
-    date.setHours(0, 0, 0, 0)
-
-    const dateStr = toDateInputValue(date)
-    const isPast = date < today
-
-    days += `
-      <button
-        type="button"
-        class="wishlist-date-option ${isPast ? "disabled" : ""}"
-        ${isPast ? "disabled" : ""}
-        data-date="${dateStr}"
-      >
-        ${day}
-      </button>
-    `
-  }
-
-  calendar.innerHTML = `
-    <div class="wishlist-date-picker-header">
-      <button type="button" class="btn btn-secondary" onclick="changeWishlistCalendarMonth(-1)" ${canGoBack ? "" : "disabled"}>
-        ‹
-      </button>
-
-      <strong>${months[monthIndex]} ${year}</strong>
-
-      <button type="button" class="btn btn-secondary" onclick="changeWishlistCalendarMonth(1)">
-        ›
-      </button>
-    </div>
-
-    <div class="wishlist-date-weekdays">
-      <span>Sun</span>
-      <span>Mon</span>
-      <span>Tue</span>
-      <span>Wed</span>
-      <span>Thu</span>
-      <span>Fri</span>
-      <span>Sat</span>
-    </div>
-
-    <div class="wishlist-date-grid">
-      ${days}
-    </div>
-  `
+  window.WorthItCalendar.render(calendar, {
+    month: wishlistCalendarMonth,
+    selected: "" || "",
+    min: window.WorthItCalendar.today(),
+    onSelect: chooseWishlistPlannerDate,
+    onMonthChange: month => { wishlistCalendarMonth = month; renderWishlistPlannerCalendar() }
+  })
 }
 
 function changeWishlistCalendarMonth(direction) {
@@ -1892,7 +1834,7 @@ function markWishlistPurchased(id) {
   if (!item) return
 
   if (findPlannerEntryByWishlistId(loadData(), item.id)) {
-    void window.WorthItModal.notice("This wish is linked to Planner. Complete its purchase from Planner so the Spending record and purchase stay together.")
+    void window.WorthItModal.notice("This wish is linked to Planner. Complete its purchase from Planner so the Wallet record and purchase stay together.")
     return
   }
 

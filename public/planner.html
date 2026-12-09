@@ -7,8 +7,9 @@
   <link rel="shortcut icon" href="assets/worthit.png" type="image/x-icon">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/worthit-shell.css?v=20260908-1">
+  <link rel="stylesheet" href="css/planner-mobile.css">
 </head>
-<body>
+<body class="planner-mobile-page">
 
 <div class="modal-backdrop" id="modalBackdrop" onclick="toggleGlobal()"></div>
 
@@ -92,6 +93,7 @@
   </div>
 </details>
 
+<div class="planner-mobile-add"><button class="btn btn-primary" type="button" onclick="addCurrentMonthExpense()">Add Item</button><button class="btn btn-secondary" type="button" onclick="toggleGlobal()">Add Recurring Expense</button></div>
 <div id="planner" style="padding: 0 1.5rem;"></div>
 
 <section id="plannerPurchasedSection" class="wishlist-panel purchased-wishlist-section">
@@ -208,6 +210,7 @@
 
 <script src="js/networth-calculator.js"></script>
 <script src="js/networth-history.js"></script>
+<script src="js/worthit-calendar.js"></script>
 <script src="js/shared.js"></script>
 <script src="js/worthit-modal.js"></script>
 <script src="js/spendit-categories.js"></script>

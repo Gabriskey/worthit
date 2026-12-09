@@ -109,14 +109,14 @@ function renderNetWorthPage() {
 
     return `
       <div class="networth-row">
-        <strong>${escapeWorthItHtml(account.name || "Spending Account")}</strong>
+        <strong>${escapeWorthItHtml(account.name || "Wallet Account")}</strong>
         <span class="${balanceClass}">
           ${formatCurrency(balance)}
         </span>
       </div>
     `
   }),
-  "No Spending accounts found."
+  "No Wallet accounts found."
 )
 
 renderNetWorthList(

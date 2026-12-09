@@ -1,0 +1,26 @@
+/* Shared WorthIt date picker, independent of app-specific date styles. */
+.worthit-date-source { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none; padding: 0 !important; border: 0 !important; }
+.worthit-date-trigger { box-sizing: border-box; min-height: 44px; padding: 10px 14px; border: 1px solid var(--worthit-shell-border); border-radius: 10px; background: var(--worthit-shell-surface); color: var(--worthit-shell-text); font: inherit; text-align: left; cursor: pointer; }
+.worthit-date-trigger::after { content: '\25A6'; margin-left: 12px; color: var(--worthit-shell-accent); }
+.worthit-date-trigger:disabled { opacity: .5; cursor: default; }
+.worthit-calendar-overlay { position: fixed; inset: 0; z-index: 15000; display: grid; place-items: center; background: #000a; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); box-sizing: border-box; }
+.worthit-calendar-panel { box-sizing: border-box; width: min(100%, 380px); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 20px; border: 1px solid var(--worthit-shell-border); border-radius: 20px; background: var(--worthit-shell-surface); color: var(--worthit-shell-text); box-shadow: 0 20px 80px #0008; }
+.worthit-calendar-panel h2 { font-size: 1rem; margin: 0 0 20px; color: var(--worthit-shell-muted); }
+.worthit-calendar { width: 100%; min-width: 0; color: var(--worthit-shell-text); }
+.worthit-calendar__header { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; gap: 8px; margin-bottom: 16px; text-align: center; }
+.worthit-calendar button, .worthit-calendar__actions button { box-sizing: border-box; font: inherit; cursor: pointer; min-height: 40px; padding: 4px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--worthit-shell-text); }
+.worthit-calendar__header button { border-color: var(--worthit-shell-border); font-size: 1.5rem; }
+.worthit-calendar__weekdays, .worthit-calendar__days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; text-align: center; }
+.worthit-calendar__weekdays { font-size: .65rem; color: var(--worthit-shell-muted); margin-bottom: 8px; }
+.worthit-calendar__days button { width: 100%; font-size: .8rem; }
+.worthit-calendar button:hover:not(:disabled) { background: var(--worthit-shell-accent-soft); }
+.worthit-calendar button[aria-current="date"] { border-color: var(--worthit-shell-accent); }
+.worthit-calendar button[aria-pressed="true"] { background: var(--worthit-shell-accent); color: #18181b; font-weight: 800; }
+.worthit-calendar button:disabled { opacity: .25; cursor: default; }
+.worthit-calendar button:focus-visible, .worthit-calendar__actions button:focus-visible, .worthit-date-trigger:focus-visible { outline: 2px solid var(--worthit-shell-accent); outline-offset: 2px; }
+.worthit-calendar__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--worthit-shell-border); margin-top: 16px; padding-top: 12px; }
+.worthit-calendar__actions button { padding: 8px 12px; min-height: 44px; border-color: var(--worthit-shell-border); }
+.worthit-calendar__actions button:last-child { color: var(--worthit-shell-accent); }
+.worthit-calendar__jump { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 4px; min-width: 0; }
+.worthit-calendar__jump select, .worthit-calendar__jump input { box-sizing: border-box; width: 100%; min-width: 0; padding: 6px 3px; min-height: 44px; border: 1px solid var(--worthit-shell-border); border-radius: 8px; font: inherit; font-size: .8rem; background: var(--worthit-shell-surface); color: var(--worthit-shell-text); }
+.worthit-calendar__jump select, .worthit-calendar__jump input { font-size: 16px; }

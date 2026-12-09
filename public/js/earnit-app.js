@@ -2617,7 +2617,7 @@ dashboardIncomeTypeButtons.forEach(button => {
         'function'
       ) {
         showSpendItAccountCreationError(
-          'Spending account creation is unavailable. Please try again.'
+          'Wallet account creation is unavailable. Please try again.'
         );
         return;
       }
@@ -2646,18 +2646,18 @@ dashboardIncomeTypeButtons.forEach(button => {
         closeSpendItAccountModal();
       } catch (error) {
         console.error(
-          'Could not create Spending account from Income:',
+          'Could not create Wallet account from Income:',
           error
         );
         showSpendItAccountCreationError(
           error.message ||
-          'Could not create the Spending account. Please try again.'
+          'Could not create the Wallet account. Please try again.'
         );
       } finally {
         isCreatingSpendItAccount = false;
         createSpendItAccountSubmitBtn.disabled = false;
         createSpendItAccountSubmitBtn.textContent =
-          'Create Spending Account';
+          'Create Wallet Account';
       }
     }
   );
@@ -3016,9 +3016,9 @@ try {
   );
 
   const shouldRetry = await window.WorthItModal.confirm(
-    "The Income entry was saved, but the linked Spending income could not be synced.\n\nRetry Spending sync now?",
+    "The Income entry was saved, but the linked Wallet income could not be synced.\n\nRetry Wallet sync now?",
     {
-      title: "Retry Spending sync?",
+      title: "Retry Wallet sync?",
       confirmLabel: "Retry"
     }
   );
@@ -3036,7 +3036,7 @@ try {
       );
 
       await window.WorthItModal.notice(
-        "Spending sync failed again. Your Income entry is still saved. You can retry later by editing and saving the Income entry again."
+        "Wallet sync failed again. Your Income entry is still saved. You can retry later by editing and saving the Income entry again."
       );
     }
   }

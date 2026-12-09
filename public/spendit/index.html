@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Spending | WorthIt</title>
+<title>Wallet | WorthIt</title>
   <link rel="stylesheet" href="../css/spendit.css">
 
 <link rel="stylesheet" href="../css/worthit-shell.css?v=20260908-1">
@@ -21,7 +21,7 @@
   <section class="hero" id="mainHero">
     <div>
       <h1>Track every peso across accounts.</h1>
-      <p class="subtitle">Track balances, spending patterns, cash flow, and category mix across all accounts.</p>
+      <p class="subtitle">Track balances, expense patterns, cash flow, and category mix across all accounts.</p>
     </div>
   </section>
 
@@ -84,7 +84,7 @@
             <div class="stat dashboard-kpi-card">
               <div class="label">Essential Spend</div>
               <div class="value" id="kpiEssentialSpend">0%</div>
-              <div class="dashboard-note" id="kpiEssentialHint">Needs vs total spending</div>
+              <div class="dashboard-note" id="kpiEssentialHint">Needs vs total expenses</div>
             </div>
           </section>
 
@@ -144,7 +144,7 @@
 
           <section class="card dashboard-chart-card">
             <div class="toolbar">
-              <h2>Spending Mix</h2>
+              <h2>Expense Mix</h2>
               <span class="dashboard-note" id="spendingMixTotal">Total spend: ₱0</span>
             </div>
 
@@ -156,7 +156,7 @@
 
           <section class="card dashboard-chart-card spending-over-time-card">
             <div class="toolbar">
-              <h2>SPENDING OVER TIME</h2>
+              <h2>EXPENSES OVER TIME</h2>
             </div>
 
             <section class="charts-grid">
@@ -197,7 +197,7 @@
 
               <section class="card chart-card">
                 <div class="toolbar">
-                  <h2>Spending This Week</h2>
+                  <h2>Expenses This Week</h2>
                 </div>
                 <canvas id="weeklyTrendChart"></canvas>
               </section>
@@ -455,6 +455,7 @@ id="quickOverlay" onclick="toggleQuick(false)"></div>
 <script src="../js/networth-calculator.js"></script>
 <script src="../js/networth-history.js"></script>
 <script src="../js/spendit-categories.js"></script>
+<script src="../js/worthit-calendar.js"></script>
 <script src="../js/spendit-app.js"></script>
 
 <script src="../js/worthit-shell.js"></script>

@@ -41,7 +41,7 @@ const BACKUP_AREAS = Object.freeze({
 
 const AREA_LABELS = Object.freeze({
   earnit: "Income",
-  spendit: "Spending",
+  spendit: "Wallet",
   planit: "Planner",
   wishlist: "Wishlist",
   saveit: "Savings",
@@ -757,18 +757,18 @@ function createRelationshipBlockers(collections, selectedAreas, mode, warnings =
         ["income", "expense"].includes(record.type) &&
         !accountIds.has(String(record.accountId || ""))
       ) {
-        addBlocker(`Spending record ${id} has no resolvable account.`)
+        addBlocker(`Wallet record ${id} has no resolvable account.`)
       }
 
       if (record.type === "transfer") {
         if (!accountIds.has(String(record.fromId || ""))) {
-          addBlocker(`Spending transfer ${id} has no resolvable source account.`)
+          addBlocker(`Wallet transfer ${id} has no resolvable source account.`)
         }
         if (!accountIds.has(String(record.toId || ""))) {
-          addBlocker(`Spending transfer ${id} has no resolvable destination account.`)
+          addBlocker(`Wallet transfer ${id} has no resolvable destination account.`)
         }
         if (record.fromId === record.toId) {
-          addBlocker(`Spending transfer ${id} must use two different accounts.`)
+          addBlocker(`Wallet transfer ${id} must use two different accounts.`)
         }
       }
 
@@ -781,7 +781,7 @@ function createRelationshipBlockers(collections, selectedAreas, mode, warnings =
           fee.accountId !== record.fromId ||
           !accountIds.has(String(fee.accountId || ""))
         ) {
-          addBlocker(`Spending record ${id} has no proven matching transfer fee.`)
+          addBlocker(`Wallet record ${id} has no proven matching transfer fee.`)
         }
       }
 
@@ -794,7 +794,7 @@ function createRelationshipBlockers(collections, selectedAreas, mode, warnings =
           record.accountId !== transfer.fromId ||
           !accountIds.has(String(record.accountId || ""))
         ) {
-          addBlocker(`Spending fee ${id} has no proven matching transfer.`)
+          addBlocker(`Wallet fee ${id} has no proven matching transfer.`)
         }
       }
     })
@@ -813,10 +813,10 @@ function createRelationshipBlockers(collections, selectedAreas, mode, warnings =
     ).forEach(item => {
       const id = stableId(item.id)
       const recordId = item.spendItRecordId || ""
-      // Old purchases (including Wishlist purchases) may have no Spending metadata.
+      // Old purchases (including Wishlist purchases) may have no Wallet metadata.
       if (!recordId) {
         if (item.spendingLinkMode) {
-          addBlocker(`Purchased item ${id} has an incomplete Spending link.`)
+          addBlocker(`Purchased item ${id} has an incomplete Wallet link.`)
         }
         return
       }
@@ -824,15 +824,15 @@ function createRelationshipBlockers(collections, selectedAreas, mode, warnings =
       const record = recordById.get(recordId)
       if (!record) {
         if (mode === "replace" && selectedAreas.includes("spendit") && currentRecordIds.has(recordId)) {
-          addBlocker(`Purchased item ${id} would lose its linked Spending expense.`)
+          addBlocker(`Purchased item ${id} would lose its linked Wallet expense.`)
         } else {
-          // Spending allows deletion; Planner deliberately displays removed expenses.
+          // Wallet allows deletion; Planner deliberately displays removed expenses.
           // Missing history cannot prove corruption, but must be visible in preview.
-          const message = `Purchased item ${id}: linked Spending expense ${recordId} is unavailable (it may have been deleted).`
+          const message = `Purchased item ${id}: linked Wallet expense ${recordId} is unavailable (it may have been deleted).`
           if (!warnings.includes(message)) warnings.push(message)
         }
       } else if (record.type !== "expense" || !accountIds.has(String(record.accountId || ""))) {
-        addBlocker(`Purchased item ${id} has no resolvable Spending expense and account.`)
+        addBlocker(`Purchased item ${id} has no resolvable Wallet expense and account.`)
       }
     })
   }
@@ -851,7 +851,7 @@ function createRelationshipBlockers(collections, selectedAreas, mode, warnings =
       if (!accountId && !recordId) return
 
       if (!accountId || !recordId) {
-        addBlocker(`Income entry ${entryId} has an incomplete Spending link.`)
+        addBlocker(`Income entry ${entryId} has an incomplete Wallet link.`)
         return
       }
 
@@ -864,7 +864,7 @@ function createRelationshipBlockers(collections, selectedAreas, mode, warnings =
         String(record.earnItEntryId || "") !== entryId ||
         String(record.accountId || "") !== accountId
       ) {
-        addBlocker(`Income entry ${entryId} has no proven matching Spending income.`)
+        addBlocker(`Income entry ${entryId} has no proven matching Wallet income.`)
       }
     })
   }
@@ -885,7 +885,7 @@ function createRelationshipBlockers(collections, selectedAreas, mode, warnings =
           String(entry.spendItRecordId || "") !== recordId ||
           String(entry.spendItAccountId || "") !== String(record.accountId || "")
         ) {
-          addBlocker(`Income-linked Spending record ${recordId} has no proven matching Income entry.`)
+          addBlocker(`Income-linked Wallet record ${recordId} has no proven matching Income entry.`)
         }
       })
   }
@@ -899,7 +899,7 @@ function createRelationshipBlockers(collections, selectedAreas, mode, warnings =
     ).forEach(goal => {
       const accountId = String(goal.accountId || "")
       if (accountId && !accountIds.has(accountId)) {
-        addBlocker(`Savings goal ${stableId(goal.id)} has no resolvable Spending account.`)
+        addBlocker(`Savings goal ${stableId(goal.id)} has no resolvable Wallet account.`)
       }
     })
   }
@@ -1044,13 +1044,13 @@ const ADD_STABLE_COLLECTIONS = Object.freeze([
     area: "spendit",
     appName: "spendit",
     storageKey: "expensepath-accounts-v1",
-    label: "Spending accounts"
+    label: "Wallet accounts"
   },
   {
     area: "spendit",
     appName: "spendit",
     storageKey: "expensepath-records-v1",
-    label: "Spending records"
+    label: "Wallet records"
   },
   {
     area: "planit",
@@ -1312,7 +1312,7 @@ function addSummaryLines(parent, added, selectedAreas = null) {
     addResultLine(
       parent,
       "+",
-      `Spending: ${added.spendit.accounts} accounts, ${added.spendit.records} records`,
+      `Wallet: ${added.spendit.accounts} accounts, ${added.spendit.records} records`,
       "new"
     )
   }

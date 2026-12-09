@@ -203,7 +203,7 @@ watchAuthState(async user => {
 );
 
   } catch (error) {
-    if (epoch === authEpoch) window.failWorthItCloudLoading?.("Could not load Spending. Please check your connection and reload before making changes.");
+    if (epoch === authEpoch) window.failWorthItCloudLoading?.("Could not load Wallet. Please check your connection and reload before making changes.");
     console.error(
       "SpendIt cloud load failed:",
       error
