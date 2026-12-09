@@ -1,3 +1,4 @@
+:root { --worthit-calendar-ready: 1; }
 /* Shared WorthIt date picker, independent of app-specific date styles. */
 .worthit-date-source { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none; padding: 0 !important; border: 0 !important; }
 .worthit-date-trigger { box-sizing: border-box; min-height: 44px; padding: 10px 14px; border: 1px solid var(--worthit-shell-border); border-radius: 10px; background: var(--worthit-shell-surface); color: var(--worthit-shell-text); font: inherit; text-align: left; cursor: pointer; }

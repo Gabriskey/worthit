@@ -128,15 +128,13 @@
     actions.className = 'worthit-calendar__actions'
     const oldOverflow = document.body.style.overflow
     const background = [...document.body.children].map(el => [el, el.inert])
-    background.forEach(([el]) => { el.inert = true })
-    document.body.style.overflow = 'hidden'
     function close() {
       overlay.remove()
       background.forEach(([el, inert]) => { el.inert = inert })
       document.body.style.overflow = oldOverflow
       document.removeEventListener('keydown', onKey, true)
       active = null
-      if (trigger.isConnected) trigger.focus()
+      if (trigger.isConnected) trigger.focus({preventScroll:true})
     }
     function commit(value) {
       input.value = value
@@ -163,13 +161,27 @@
     overlay.append(panel)
     document.body.append(overlay)
     overlay.addEventListener('click',event=>{if(event.target===overlay)close()})
+    // Never lock the page unless a styled, usable calendar is ready.
+    try {
+      render(calendar,{selected:input.value,min:input.min,max:input.max,onSelect:commit})
+      if (getComputedStyle(overlay).position !== 'fixed') throw new Error('Calendar styles unavailable')
+    } catch (error) {
+      overlay.remove()
+      trigger.focus({preventScroll:true})
+      console.error('WorthIt calendar could not open:', error)
+      void window.WorthItModal?.notice('The calendar could not load. Please refresh the page and try again.')
+      return
+    }
+    background.forEach(([el]) => { el.inert = true })
+    document.body.style.overflow = 'hidden'
     document.addEventListener('keydown',onKey,true)
     active = close
-    render(calendar,{selected:input.value,min:input.min,max:input.max,onSelect:commit})
-    ;(calendar.querySelector('[aria-pressed="true"]:not(:disabled)') || calendar.querySelector('button:not(:disabled)')).focus()
+    ;(calendar.querySelector('[aria-pressed="true"]:not(:disabled)') || calendar.querySelector('button:not(:disabled)')).focus({preventScroll:true})
   }
   const enhanced = new Map()
   function enhance() {
+    // If CSS fails to load, leave the original native date inputs usable.
+    if (getComputedStyle(document.documentElement).getPropertyValue('--worthit-calendar-ready').trim() !== '1') return
     document.querySelectorAll('input[type="date"]').forEach(input => {
       if (enhanced.has(input)) return
       const trigger = document.createElement('button')
@@ -208,6 +220,7 @@
   window.WorthItCalendar = {render, today, parse, key}
   function initialize() {
     enhance()
+    document.addEventListener('load', enhance, true)
     new MutationObserver(enhance).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['min','max','disabled','readonly']})
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded',initialize)

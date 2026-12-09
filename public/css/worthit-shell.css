@@ -1,4 +1,4 @@
-@import url("worthit-calendar.css");
+@import url("worthit-calendar.css?v=20261209-calendar-2");
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
 @import url("worthit-modal.css");
 
@@ -1144,29 +1144,49 @@ html[data-theme="dark"] body::after {
     flex: 1;
   }
 }
-/* One shared mobile menu; existing navigation and auth controls are moved, not copied. */
-.worthit-shell__menu-toggle,
-.worthit-shell__drawer,
-.worthit-shell__drawer-backdrop { display: none; }
-@media (max-width: 700px) {
-  .worthit-shell__top { backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .worthit-shell__inner { width: 100%; min-height: 64px; padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); align-items: center; }
-  .worthit-shell__main { flex-direction: row; align-items: center; }
-  .worthit-shell__menu-toggle, .worthit-shell__drawer-close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--worthit-shell-border); border-radius: 12px; background: var(--worthit-shell-surface); color: var(--worthit-shell-accent); font-size: 24px; cursor: pointer; }
-  .worthit-shell__drawer { display: flex; position: fixed; z-index: 3; inset: 0 0 0 auto; width: min(88vw, 360px); height: 100dvh; box-sizing: border-box; flex-direction: column; gap: 20px; padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); background: var(--worthit-shell-surface); border-left: 1px solid var(--worthit-shell-border); overflow-y: auto; overscroll-behavior: contain; transform: translateX(100%); visibility: hidden; transition: transform .22s ease, visibility .22s; }
-  .worthit-shell__drawer h2 { margin: 0; color: var(--worthit-shell-accent); }
-  .worthit-shell__drawer-close { align-self: flex-end; }
-  .worthit-shell__drawer .worthit-shell__nav { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-  .worthit-shell__drawer .worthit-shell__link { padding: 16px; border-radius: 10px; white-space: normal; font-size: .9rem; }
-  .worthit-shell__drawer .worthit-shell__link.active { background: var(--worthit-shell-accent-soft); color: var(--worthit-shell-accent); }
-  .worthit-shell__drawer .worthit-shell__actions { margin-top: auto; flex-wrap: wrap; width: 100%; }
-  .worthit-shell__drawer .worthit-shell__account-wrap { min-width: 0; flex: 1; }
-  .worthit-shell__drawer .worthit-shell__account-menu { position: static; width: 100%; min-width: 0; box-sizing: border-box; }
-  .worthit-shell__drawer .worthit-shell__account-info { overflow-wrap: anywhere; }
-  .worthit-shell__drawer-backdrop { display: block; position: fixed; inset: 0; height: 100dvh; background: #0009; opacity: 0; visibility: hidden; transition: opacity .22s, visibility .22s; z-index: 2; }
-  .worthit-shell--menu-open .worthit-shell__drawer { visibility: visible; transform: translateX(0); }
-  .worthit-shell--menu-open .worthit-shell__drawer-backdrop { visibility: visible; opacity: 1; }
+/* Shared sidebar: gold accents, quiet surfaces, and a fixed account footer. */
+body.worthit-has-sidebar { box-sizing: border-box; padding-left: 264px; transition: padding-left .22s ease; }
+body.worthit-sidebar-collapsed { padding-left: 0; }
+.worthit-has-sidebar #worthitShell { position: fixed; inset: 0 auto 0 0; width: 0; height: 100dvh; box-shadow: none; z-index: 5000; }
+.worthit-sidebar { box-sizing: border-box; position: fixed; inset: 0 auto 0 0; width: 264px; height: 100dvh; display: flex; flex-direction: column; padding: max(24px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); color: var(--worthit-shell-text); background: var(--worthit-shell-surface); border-right: 1px solid var(--worthit-shell-border); transform: translateX(-100%); visibility: hidden; transition: transform .22s ease, visibility .22s; box-shadow: 8px 0 32px #0002; }
+.worthit-sidebar-open .worthit-sidebar { transform: translateX(0); visibility: visible; }
+.worthit-sidebar__brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 44px; }
+.worthit-sidebar .worthit-shell__brand { display: flex; align-items: center; gap: 10px; font-size: 1.22rem; letter-spacing: .06em; background: none; -webkit-text-fill-color: currentColor; color: var(--worthit-shell-accent); }
+.worthit-sidebar .worthit-shell__brand svg { width: 30px; height: 30px; }
+.worthit-sidebar-toggle, .worthit-sidebar-close { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; flex-shrink: 0; border: 1px solid var(--worthit-shell-border); border-radius: 11px; background: var(--worthit-shell-surface); color: var(--worthit-shell-muted); cursor: pointer; }
+.worthit-sidebar-toggle { position: fixed; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); box-shadow: var(--worthit-shell-shadow); }
+.worthit-sidebar-open .worthit-sidebar-toggle { visibility: hidden; }
+.worthit-sidebar__eyebrow { margin: 0 14px 14px; font-size: .6rem; letter-spacing: .16em; color: var(--worthit-shell-faint); font-weight: 800; }
+.worthit-sidebar .worthit-shell__nav { display: flex; flex-direction: column; align-items: stretch; gap: 6px; overflow-y: auto; min-height: 0; padding: 2px; }
+.worthit-sidebar .worthit-shell__divider { display: none; }
+.worthit-sidebar .worthit-shell__link { display: flex; align-items: center; gap: 14px; padding: 13px 15px; min-height: 48px; box-sizing: border-box; font-size: .85rem; letter-spacing: .01em; text-transform: none; border-radius: 11px; border: 1px solid transparent; color: var(--worthit-shell-muted); white-space: normal; }
+.worthit-sidebar .worthit-shell__link svg { flex: 0 0 20px; opacity: .85; }
+.worthit-sidebar .worthit-shell__link:hover { background: var(--worthit-shell-surface-hover); transform: none; text-shadow: none; color: var(--worthit-shell-text); }
+.worthit-sidebar .worthit-shell__link.active { color: var(--worthit-shell-accent); background: var(--worthit-shell-accent-soft); border-color: var(--worthit-shell-border); box-shadow: inset 3px 0 var(--worthit-shell-accent); }
+.worthit-sidebar__footer { margin-top: auto; padding-top: 24px; border-top: 1px solid var(--worthit-shell-border); }
+.worthit-sidebar .worthit-shell__actions { display: flex; flex-direction: column; align-items: stretch; gap: 14px; width: 100%; margin: 0; }
+.worthit-sidebar .worthit-shell__theme { order: 0; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 44px; height: auto; padding: 10px; border-radius: 10px; font-size: .75rem; color: var(--worthit-shell-muted); }
+.worthit-sidebar .worthit-shell__theme:hover { transform: none; }
+.worthit-sidebar .worthit-shell__account-wrap { order: 1; align-self: flex-end; max-width: 100%; width: 100%; }
+.worthit-sidebar .worthit-shell__account { display: flex; justify-content: flex-end; width: 100%; min-height: 44px; border-radius: 10px; padding: 10px 12px; overflow-wrap: anywhere; white-space: normal; color: var(--worthit-shell-text); }
+.worthit-sidebar .worthit-shell__account-menu { top: auto; bottom: calc(100% + 8px); right: 0; width: 100%; box-sizing: border-box; max-height: min(440px, 65dvh); overflow-y: auto; }
+.worthit-sidebar .worthit-shell__account-info { overflow-wrap: anywhere; }
+.worthit-sidebar-backdrop { display: none; }
+.worthit-sidebar button:focus-visible, .worthit-sidebar a:focus-visible, .worthit-sidebar-toggle:focus-visible { outline: 2px solid var(--worthit-shell-accent); outline-offset: 3px; }
+/* These app wrappers previously sized themselves against the full viewport. */
+.worthit-has-sidebar .app, .worthit-has-sidebar .container { max-width: calc(100% - 32px); }
+.worthit-has-sidebar .side-totals { position: static; flex-direction: row; flex-wrap: wrap; margin: 16px 0; font-size: .85rem; }
+.worthit-has-sidebar .side-totals span { min-width: 0; flex: 1; }
+@media (max-width: 900px) {
+  body.worthit-has-sidebar { padding-left: 0; padding-top: 68px; }
+  .worthit-sidebar { width: min(280px, 88vw); z-index: 2; }
+  .worthit-sidebar-toggle { z-index: 1; }
+  .worthit-sidebar-backdrop { display: block; position: fixed; inset: 0; height: 100dvh; background: #0009; opacity: 0; visibility: hidden; transition: opacity .22s ease, visibility .22s; }
+  .worthit-sidebar-open .worthit-sidebar-backdrop { opacity: 1; visibility: visible; }
+}
+@media (min-width: 901px) {
+  body.worthit-sidebar-collapsed { padding-top: 68px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .worthit-shell__drawer, .worthit-shell__drawer-backdrop { transition: none; }
+  body.worthit-has-sidebar, .worthit-sidebar, .worthit-sidebar-backdrop { transition: none; }
 }
