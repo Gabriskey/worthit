@@ -2650,7 +2650,10 @@ function updateRecordModalPresentation(){
 }
 
 function updateRecordModalViewport(){
-  const shellHeight = document.getElementById('worthitShell')?.getBoundingClientRect().height || 0;
+  // A full-height sidebar does not reserve space above the entry modal.
+  const shellHeight = document.body.classList.contains('worthit-has-sidebar')
+    ? 0
+    : document.getElementById('worthitShell')?.getBoundingClientRect().height || 0;
   document.getElementById('recordModalBackdrop')
     ?.style.setProperty('--record-modal-shell-height', `${Math.ceil(shellHeight)}px`);
 }
@@ -3037,6 +3040,7 @@ function editRecord(id){
   document.getElementById('recordCategory').value = `${record.category}|${record.subcategory || ''}`;
   updateCategoryPickerButton();
   document.getElementById('recordDescription').value = record.description || '';
+  document.getElementById('recordNotes').value = record.notes || '';
   document.getElementById('recordDate').value = record.date || nowDate();
   document.getElementById('recordTime').value = record.time || nowTime();
 
@@ -3097,6 +3101,7 @@ function editTransfer(id){
   renderTransferAccountPickers();
   document.getElementById('recordTransferFee').value = fee ? String(fee.amount) : '';
   document.getElementById('recordDescription').value = transfer.description || '';
+  document.getElementById('recordNotes').value = transfer.notes || '';
   document.getElementById('recordDate').value = transfer.date || nowDate();
   document.getElementById('recordTime').value = transfer.time || nowTime();
 
