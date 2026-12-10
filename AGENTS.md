@@ -70,7 +70,7 @@ Existing Firebase configuration and user data must be treated as production data
 
 ### Never do these unless explicitly requested
 
-- Do not run `firebase deploy`.
+- Do not deploy except Firebase Hosting under the standing authorization below.
 - Do not deploy Firestore rules.
 - Do not change the Firebase project ID.
 - Do not change Firebase configuration.
@@ -79,7 +79,15 @@ Existing Firebase configuration and user data must be treated as production data
 - Do not modify authentication configuration.
 - Do not reset or clear user data.
 
-The human developer performs deployment manually after testing.
+### Standing Hosting Deployment Authorization
+
+Codex is authorized to deploy requested application changes automatically after successful implementation and validation. Use exactly:
+
+```powershell
+firebase.cmd deploy --only hosting --project worthitright --account ryantoy423@gmail.com
+```
+
+This authorization covers Firebase Hosting only. Do not deploy if tests fail, during inspection-only or audit-only tasks, or when the user says not to deploy. Identify unrelated uncommitted application changes before including them in a deployment. Never automatically deploy Firestore rules, change Firebase configuration, or modify production financial data for testing. Verify deployment success and report the result. Explicit task restrictions take precedence.
 
 ---
 
@@ -209,19 +217,19 @@ Briefly explain:
 
 Then make the requested changes.
 
-### After making changes
+### Implementation, Validation, And Release
 
-Report:
+1. Inspect the repository and current Git status.
+2. Implement the requested changes, preserving existing user work.
+3. Run relevant automated tests and syntax checks.
+4. Run `git diff --check`.
+5. Review the changes for unintended modifications; identify any unrelated uncommitted application changes before deployment.
+6. If validation passes, automatically deploy requested application changes to Firebase Hosting using the exact command above, subject to the stated exceptions.
+7. Verify the deployment succeeded.
+8. Report every changed file, what changed and why, tests/results, data-safety considerations, deployment result, and exact manual live-test steps. Keep explanations beginner-friendly and include lines added/removed.
+9. Wait for the user's live-test confirmation before committing or pushing, unless explicitly instructed otherwise. Confirmation alone does not authorize automatic commits or pushes; retain the existing Git rules.
 
-1. Files changed
-2. What changed in each file
-3. Why the change was needed
-4. Any important data-safety considerations
-5. Exact manual testing steps
-
-Keep explanations beginner-friendly.
-
-Do not deploy after completing a task.
+Inspection-only, audit-only, and explicitly no-deploy tasks must not deploy. Do not stage, commit, or push automatically.
 
 ---
 

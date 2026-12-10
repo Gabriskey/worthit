@@ -1152,7 +1152,7 @@ body.worthit-sidebar-collapsed { padding-left: 0; }
 .worthit-sidebar-open .worthit-sidebar { transform: translateX(0); visibility: visible; }
 .worthit-sidebar__brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 44px; }
 .worthit-sidebar .worthit-shell__brand { display: flex; align-items: center; gap: 10px; font-size: 1.22rem; letter-spacing: .06em; background: none; -webkit-text-fill-color: currentColor; color: var(--worthit-shell-accent); }
-.worthit-sidebar .worthit-shell__brand svg { width: 30px; height: 30px; }
+.worthit-sidebar .worthit-shell__brand-logo { display: block; flex: 0 0 30px; width: 30px; height: 30px; object-fit: contain; }
 .worthit-sidebar-toggle, .worthit-sidebar-close { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; flex-shrink: 0; border: 1px solid var(--worthit-shell-border); border-radius: 11px; background: var(--worthit-shell-surface); color: var(--worthit-shell-muted); cursor: pointer; }
 .worthit-sidebar-toggle { position: fixed; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); box-shadow: var(--worthit-shell-shadow); }
 .worthit-sidebar-open .worthit-sidebar-toggle { visibility: hidden; }

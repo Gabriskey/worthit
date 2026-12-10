@@ -91,7 +91,6 @@ const APP_CONFIG = {
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
     moon: '<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>',
-    brand: '<path d="m12 2 10 10-10 10L2 12Z"/><path d="m7 10 3 6 2-4 2 4 3-6"/>'
   }
   function icon(name) {
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>'
@@ -373,7 +372,7 @@ const APP_CONFIG = {
       <div class="worthit-sidebar-backdrop"></div>
       <aside id="worthitSidebar" class="worthit-sidebar" aria-label="WorthIt navigation">
         <div class="worthit-sidebar__brand-row">
-          <a class="worthit-shell__brand" href="${rootPath}index.html">${icon('brand')}<span>WORTHIT</span></a>
+          <a class="worthit-shell__brand" href="${rootPath}index.html"><img class="worthit-shell__brand-logo" src="/assets/worthit_favicon.png?v=20261210-branding-1" alt="" width="30" height="30"><span>WORTHIT</span></a>
           <button class="worthit-sidebar-close" type="button" aria-label="Hide navigation" aria-controls="worthitSidebar">${icon('menu')}</button>
         </div>
         <div class="worthit-sidebar__eyebrow">YOUR FINANCIAL SPACE</div>
