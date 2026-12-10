@@ -1,7 +1,7 @@
 window.WorthItSpendItCategories = [
-  { name:'Food & Drinks', icon:'🍴', color:'#AF5031', subs:['Bar, cafe','Groceries','Restaurant, fast-food'] },
+  { name:'Food & Drinks', iconKey:'utensils', color:'#AF5031', subs:['Bar, cafe','Groceries','Restaurant, fast-food'] },
 
-  { name:'Shopping', icon:'🛍️', color:'#77C7CC', subs:[
+  { name:'Shopping', iconKey:'shopping-bag', color:'#77C7CC', subs:[
     'Clothes & shoes',
     'Drug-store, chemist',
     'Electronics, accessories',
@@ -15,7 +15,7 @@ window.WorthItSpendItCategories = [
     'Stationery, tools'
   ] },
 
-  { name:'Housing', icon:'🏠', color:'#F28A13', subs:[
+  { name:'Housing', iconKey:'house', color:'#F28A13', subs:[
     'Energy, utilities',
     'Maintenance, repairs',
     'Family',
@@ -24,14 +24,14 @@ window.WorthItSpendItCategories = [
     'Services'
   ] },
 
-  { name:'Transportation', icon:'🚌', color:'#092F33', subs:[
+  { name:'Transportation', iconKey:'bus', color:'#092F33', subs:[
     'Business trips',
     'Long distance',
     'Public transport',
     'Taxi'
   ] },
 
-  { name:'Vehicle', icon:'🚗', color:'#092F33', subs:[
+  { name:'Vehicle', iconKey:'car-front', color:'#092F33', subs:[
     'Fuel',
     'Leasing',
     'Parking',
@@ -40,7 +40,7 @@ window.WorthItSpendItCategories = [
     'Vehicle maintenance'
   ] },
 
-  { name:'Life & Entertainment', icon:'🧍', color:'#4B5B34', subs:[
+  { name:'Life & Entertainment', iconKey:'ticket', color:'#4B5B34', subs:[
     'Active sport, fitness',
     'Alcohol, tobacco',
     'Books, audio, subscriptions',
@@ -56,14 +56,14 @@ window.WorthItSpendItCategories = [
     'Wellness, beauty'
   ] },
 
-  { name:'Communication, PC', icon:'💻', color:'#890204', subs:[
+  { name:'Communication, PC', iconKey:'laptop', color:'#890204', subs:[
     'Internet',
     'Phone, cell phone',
     'Postal services',
     'Software, apps, games'
   ] },
 
-  { name:'Financial expenses', icon:'⑤', color:'#7D6A91', subs:[
+  { name:'Financial expenses', iconKey:'receipt-text', color:'#7D6A91', subs:[
     'Advisory',
     'Charges, Fees',
     'Child Support',
@@ -73,7 +73,7 @@ window.WorthItSpendItCategories = [
     'Taxes'
   ] },
 
-  { name:'Investments', icon:'💸', color:'#B8845F', subs:[
+  { name:'Investments', iconKey:'trending-up', color:'#B8845F', subs:[
     'Collections',
     'Financial investments',
     'Realty',
@@ -81,7 +81,7 @@ window.WorthItSpendItCategories = [
     'Vehicles, chattels'
   ] },
 
-  { name:'Income', icon:'💰', color:'#D7A958', subs:[
+  { name:'Income', iconKey:'banknote', color:'#D7A958', subs:[
     'Checks, coupons',
     'Child Support',
     'Dues & grants',
@@ -95,5 +95,15 @@ window.WorthItSpendItCategories = [
     'Wage, invoices'
   ] },
 
-  { name:'Others', icon:'☰', color:'#74766F', subs:['Missing'] }
+  { name:'Others', iconKey:'ellipsis', color:'#74766F', subs:['Missing'] }
 ];
+
+// Display metadata only. No icon keys are persisted in financial records.
+window.renderWorthItCategoryIcon = function(name, colored = true) {
+  const category = window.WorthItSpendItCategories.find(item => item.name === name) || window.WorthItSpendItCategories[10]
+  const rgb = category.color.slice(1).match(/../g).map(value => parseInt(value,16) / 255).map(value => value <= .04045 ? value/12.92 : ((value+.055)/1.055)**2.4)
+  const luminance = .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]
+  const foreground = (luminance+.05)/.059 > 1.05/(luminance+.05) ? '#18181b' : '#ffffff'
+  const svg = window.WorthItIcons.render(category.iconKey)
+  return colored ? svg.replace('<svg ', '<svg style="color:'+foreground+';" ') : svg
+}

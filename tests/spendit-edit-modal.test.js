@@ -30,6 +30,7 @@ function fixture(sidebar = true) {
     openDeleteModal:(title,message,callback)=>{context.confirmDelete=callback},
     transferFeeDescription:()=> 'Synthetic fee'
   })
+  require('./helpers/icons.cjs')(context)
   for (const id of ['recordAmount','amountPreview','calculatorStatus','recordAccount','recordCategory','recordDescription','recordNotes','recordDate','recordTime','recordFromAccount','recordToAccount']) context[id]=node(id)
   vm.runInContext(`let records=[],editingRecordId=null,selectedAccountId='a',recordType='expense',calculatorAccumulator=null,calculatorCurrentInput='',calculatorPendingOperator='',calculatorWaitingForOperand=false,calculatorJustCalculated=false,calculatorError='';`,context)
   for(const [start,end] of [

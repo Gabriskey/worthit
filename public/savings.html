@@ -6,7 +6,7 @@
   <title>Savings | WorthIt</title>
   <link rel="icon" type="image/png" href="/assets/worthit_favicon.png?v=20261210-branding-1">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/worthit-shell.css?v=20261210-branding-1">
+  <link rel="stylesheet" href="css/worthit-shell.css?v=20261210-icons-1">
 </head>
 <body>
 <header
@@ -65,7 +65,7 @@
         onclick="closeSavingsModal()"
         style="background:none; border:none; color:var(--text-secondary); font-size:1.3rem; cursor:pointer; line-height:1;"
         data-testid="savings-modal-close-btn"
-      >✖</button>
+       aria-label="Close"><span data-worthit-icon="x"></span></button>
     </div>
 
     <div class="form-group">
@@ -110,34 +110,35 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="js/networth-calculator.js"></script>
-<script src="js/networth-history.js"></script>
-<script src="js/worthit-calendar.js?v=20261209-calendar-2"></script>
-<script src="js/shared.js"></script>
-<script src="js/worthit-modal.js"></script>
-<script src="js/savings.js"></script>
-<script src="js/worthit-shell.js?v=20261210-branding-1"></script>
+<script src="js/worthit-icons.js?v=20261210-icons-1"></script>
+<script src="js/networth-calculator.js?v=20261210-icons-1"></script>
+<script src="js/networth-history.js?v=20261210-icons-1"></script>
+<script src="js/worthit-calendar.js?v=20261210-icons-1"></script>
+<script src="js/shared.js?v=20261210-icons-1"></script>
+<script src="js/worthit-modal.js?v=20261210-icons-1"></script>
+<script src="js/savings.js?v=20261210-icons-1"></script>
+<script src="js/worthit-shell.js?v=20261210-icons-1"></script>
 
 <script
   type="module"
-  src="js/auth-shell.js"
+  src="js/auth-shell.js?v=20261210-icons-1"
 ></script>
 
 <script
   type="module"
-  src="js/saveit-sync.js"
+  src="js/saveit-sync.js?v=20261210-icons-1"
 ></script>
 
 <div class="quick-action-overlay" id="quickActionOverlay" onclick="closeQuickAddMenu()"></div>
 
 <div class="quick-action-menu" id="quickActionMenu">
   <button class="quick-action-row" type="button" onclick="openSavingsModal(); closeQuickAddMenu();">
-    <span class="quick-action-icon">✓</span>
+    <span class="quick-action-icon"><span data-worthit-icon="check"></span></span>
     <span class="quick-action-label">Add Savings Goal</span>
   </button>
 </div>
 
-<button class="floating-add-btn" id="floatingAddBtn" type="button" onclick="toggleQuickAddMenu()">＋</button>
+<button class="floating-add-btn" id="floatingAddBtn" type="button" onclick="toggleQuickAddMenu()" aria-label="Add"><span data-worthit-icon="plus"></span></button>
 
 </body>
 </html>

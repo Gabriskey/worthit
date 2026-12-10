@@ -590,7 +590,7 @@ function renderRecords(){
   if (!recordsTitle || !recordFilter || !recordsList) return;
 
   const selected = accounts.find(a => a.id === selectedAccountId);
-  recordsTitle.textContent = selected ? `📋 ${selected.name} Records` : '📋 Records';
+  recordsTitle.innerHTML = window.WorthItIcons.render("clipboard-list") + (selected ? ` ${escapeHtml(selected.name)} Records` : " Records");
   const filter = recordFilter.value;
   let list = records.filter(r => r.accountId === selectedAccountId || r.fromId === selectedAccountId || r.toId === selectedAccountId);
   if (filter !== 'all') list = list.filter(r => r.type === filter);
@@ -614,13 +614,13 @@ function renderRecords(){
       sign = r.fromId === selectedAccountId ? '-' : '+';
     }
     return `<div class="record-row">
-      <div class="record-icon" style="background:${cat.color}">${cat.icon}</div>
+      <div class="record-icon" style="background:${cat.color}">${window.renderWorthItCategoryIcon(cat.name)}</div>
       <div><div class="record-title">${escapeHtml(title)}</div><div class="record-meta">${escapeHtml(r.subcategory || r.category || 'Transfer')} · ${escapeHtml(meta)}</div></div>
       <div>
   <div class="record-amount ${escapeHtml(amountClass)}">${sign}${money(r.amount)}</div>
 <div class="record-actions">
-  <button class="record-edit-btn" type="button" onclick="${r.type === 'transfer' ? `editTransfer(${spendItHandlerArg(r.id)})` : `editRecord(${spendItHandlerArg(r.id)})`}" title="Edit">✎</button>
-  <button class="record-delete-btn" type="button" onclick="deleteRecord(${spendItHandlerArg(r.id)})" title="Delete">🗑</button>
+  <button class="record-edit-btn" type="button" onclick="${r.type === 'transfer' ? `editTransfer(${spendItHandlerArg(r.id)})` : `editRecord(${spendItHandlerArg(r.id)})`}" title="Edit">${window.WorthItIcons.render("pencil")}</button>
+  <button class="record-delete-btn" type="button" onclick="deleteRecord(${spendItHandlerArg(r.id)})" title="Delete">${window.WorthItIcons.render("trash-2")}</button>
 </div>
 </div>
     </div>`;
@@ -639,7 +639,7 @@ function renderAccountDetail(){
 
   document.getElementById('accountDetailTitle').innerHTML =
   `<span class="account-dot" style="background:${safeSpendItAccountColor(selected.color)}"></span>${escapeHtml(selected.name)}`;
-  document.getElementById('accountDetailRecordsTitle').textContent = `📋 ${selected.name} Records`;
+  document.getElementById('accountDetailRecordsTitle').innerHTML = window.WorthItIcons.render("clipboard-list") + ` ${escapeHtml(selected.name)} Records`;
   document.getElementById('detailBalance').textContent = money(accountBalance(selected.id));
   document.getElementById('detailRecords').textContent = accountRecords.length;
 
@@ -678,7 +678,7 @@ function renderAccountDetail(){
     }
 
     return `<div class="record-row">
-      <div class="record-icon" style="background:${cat.color}">${cat.icon}</div>
+      <div class="record-icon" style="background:${cat.color}">${window.renderWorthItCategoryIcon(cat.name)}</div>
       <div>
         <div class="record-title">${escapeHtml(title)}</div>
         <div class="record-meta">${escapeHtml(r.subcategory || r.category || 'Transfer')} · ${escapeHtml(meta)}</div>
@@ -686,8 +686,8 @@ function renderAccountDetail(){
       <div>
   <div class="record-amount ${escapeHtml(amountClass)}">${sign}${money(r.amount)}</div>
 <div class="record-actions">
-  <button class="record-edit-btn" type="button" onclick="${r.type === 'transfer' ? `editTransfer(${spendItHandlerArg(r.id)})` : `editRecord(${spendItHandlerArg(r.id)})`}" title="Edit">✎</button>
-  <button class="record-delete-btn" type="button" onclick="deleteRecord(${spendItHandlerArg(r.id)})" title="Delete">🗑</button>
+  <button class="record-edit-btn" type="button" onclick="${r.type === 'transfer' ? `editTransfer(${spendItHandlerArg(r.id)})` : `editRecord(${spendItHandlerArg(r.id)})`}" title="Edit">${window.WorthItIcons.render("pencil")}</button>
+  <button class="record-delete-btn" type="button" onclick="deleteRecord(${spendItHandlerArg(r.id)})" title="Delete">${window.WorthItIcons.render("trash-2")}</button>
 </div>
 </div>
     </div>`;
@@ -1220,7 +1220,7 @@ if (!accounts.length) {
   wrap.innerHTML = `
     <button class="add-account-card" type="button" onclick="openAccountModal()">
       <span>Add account</span>
-      <span class="add-account-plus">＋</span>
+      <span class="add-account-plus">${window.WorthItIcons.render("plus")}</span>
     </button>
   `;
   return;
@@ -1257,7 +1257,7 @@ if (!accounts.length) {
   }).join('') + `
   <button class="add-account-card" type="button" onclick="openAccountModal()">
     <span>Add account</span>
-    <span class="add-account-plus">＋</span>
+    <span class="add-account-plus">${window.WorthItIcons.render("plus")}</span>
   </button>
 `;
 }
@@ -1278,9 +1278,9 @@ function renderDashboardCategories(){
 return `
   <div class="dashboard-category-item">
     <button class="dashboard-category-main" type="button" onclick="toggleDashboardCategory('${escapeAttr(cat.name)}')">
-      <span class="dashboard-category-check ${enabled ? '' : 'off'}">✓</span>
+      <span class="dashboard-category-check ${enabled ? '' : 'off'}">${window.WorthItIcons.render("check")}</span>
       <span class="dashboard-category-name">${escapeHtml(cat.name)}</span>
-      <span>${cat.icon}</span>
+      <span>${window.renderWorthItCategoryIcon(cat.name,false)}</span>
     </button>
   </div>
 `;
@@ -2081,7 +2081,7 @@ function escapeAttr(value){
 
 function renderCategories(){
   document.getElementById('categoryGrid').innerHTML = categories.map(c => `<div class="category-card">
-    <div class="category-icon" style="background:${c.color}">${c.icon}</div>
+    <div class="category-icon" style="background:${c.color}">${window.renderWorthItCategoryIcon(c.name)}</div>
     <div><div class="category-name">${c.name}</div><div class="category-sub">${c.subs.join(' · ')}</div></div>
   </div>`).join('');
 }
@@ -2099,9 +2099,9 @@ function categoryValueParts(){
 
 function updateCategoryPickerButton(){
   const { category, subcategory } = categoryValueParts();
-  const cat = categories.find(c => c.name === category) || categories[0];
+  const cat = categories.find(c => c.name === category) || categories[categories.length - 1];
 
-  categoryPickerIcon.textContent = cat.icon;
+  categoryPickerIcon.innerHTML = window.renderWorthItCategoryIcon(category);
   categoryPickerIcon.style.background = cat.color;
   categoryPickerText.textContent = subcategory || category;
 }
@@ -2172,7 +2172,7 @@ function renderCategoryPickerAll(){
     <div class="picker-section-title">All Categories</div>
     ${categories.map(cat => `
       <button class="picker-row" type="button" onclick="renderCategoryPickerSubs('${cat.name}')">
-        <span class="picker-circle" style="background:${cat.color}">${cat.icon}</span>
+        <span class="picker-circle" style="background:${cat.color}">${window.renderWorthItCategoryIcon(cat.name)}</span>
         <span>${cat.name}</span>
       </button>
     `).join('')}
@@ -2187,19 +2187,19 @@ function renderCategoryPickerSubs(categoryName){
 
   dropdown.innerHTML = `
     <div class="picker-section-title picker-title-row">
-      <button class="picker-back-btn" type="button" onclick="renderCategoryPickerAll()">←</button>
+      <button class="picker-back-btn" type="button" onclick="renderCategoryPickerAll()" aria-label="Back">${window.WorthItIcons.render("arrow-left")}</button>
       <span>General</span>
     </div>
 
     <button class="picker-row" type="button" onclick="chooseCategory('${cat.name}', '')">
-      <span class="picker-circle" style="background:${cat.color}">${cat.icon}</span>
+      <span class="picker-circle" style="background:${cat.color}">${window.renderWorthItCategoryIcon(cat.name)}</span>
       <span>${cat.name}</span>
     </button>
 
     <div class="picker-section-title">Subcategories</div>
     ${cat.subs.map(sub => `
       <button class="picker-row" type="button" onclick="chooseCategory('${cat.name}', '${sub}')">
-        <span class="picker-circle" style="background:${cat.color}">${cat.icon}</span>
+        <span class="picker-circle" style="background:${cat.color}">${window.renderWorthItCategoryIcon(cat.name)}</span>
         <span>${sub}</span>
       </button>
     `).join('')}
@@ -2280,7 +2280,7 @@ function renderAccountPicker(pickerId, selectId, options = {}){
   picker.innerHTML = `
     <button class="account-picker-trigger${selected ? ' selected' : ''}" type="button" aria-expanded="false"${selectedStyle}${availableAccounts.length ? '' : ' disabled'}>
       ${selectedMarkup}
-      <span class="account-picker-chevron" aria-hidden="true">⌄</span>
+      <span class="account-picker-chevron" aria-hidden="true">${window.WorthItIcons.render("chevron-down")}</span>
     </button>
     <div class="account-picker-menu" role="listbox" aria-label="Choose account">
       ${availableAccounts.length ? availableAccounts.map(account => {
@@ -2772,7 +2772,7 @@ function updateAmountPreview(){
   let prefix = '+';
 
   if (recordType === 'expense') prefix = '-';
-  if (recordType === 'transfer') prefix = '⇄';
+  if (recordType === 'transfer') prefix = window.WorthItIcons.render('arrows-left-right');
 
   const currentValue = calculatorCurrentInput || (calculatorWaitingForOperand ? '' : formatCalculatorValue(currentCalculatorValue()));
   const amountValue = currentValue || formatCalculatorValue(currentCalculatorValue());
@@ -2814,7 +2814,7 @@ function calculateAmount(){
 function buildNumpad(){
   const keys = ['7','8','9','4','5','6','1','2','3','.','0','⌫'];
   document.getElementById('numpad').innerHTML = keys
-    .map(k => `<button type="button" onclick="pressNum('${k}')">${k}</button>`)
+    .map(k => `<button type="button" onclick="pressNum('${k}')" aria-label="${k === '\u232b' ? 'Backspace' : k}">${k === "\u232b" ? window.WorthItIcons.render("delete") : k}</button>`)
     .join('');
 }
 

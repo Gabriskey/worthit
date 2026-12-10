@@ -26,7 +26,8 @@
     function button(text, label, action) {
       const el = document.createElement('button')
       el.type = 'button'
-      el.textContent = text
+      if (label === 'Previous month' || label === 'Next month') el.innerHTML = window.WorthItIcons.render(label === 'Previous month' ? 'chevron-left' : 'chevron-right')
+      else el.textContent = text
       el.setAttribute('aria-label', label)
       el.addEventListener('click', action)
       return el
@@ -193,7 +194,11 @@
       input.after(trigger)
       const refresh = () => {
         const text = parse(input.value)?.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}) || 'Choose date'
-        if (trigger.textContent !== text) trigger.textContent = text
+        if (trigger.dataset.dateLabel !== text) {
+          trigger.innerHTML = window.WorthItIcons.render('calendar-days',18)
+          trigger.append(document.createTextNode(text))
+          trigger.dataset.dateLabel = text
+        }
         const label = input.labels?.[0]?.textContent.trim() || input.getAttribute('aria-label') || input.id || 'Date'
         trigger.setAttribute('aria-label',`${label}: ${text}`)
         const disabled = input.disabled || input.readOnly

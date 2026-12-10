@@ -6,7 +6,7 @@
   <title>Dashboard | WorthIt</title>
   <link rel="icon" type="image/png" href="/assets/worthit_favicon.png?v=20261210-branding-1">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/worthit-shell.css?v=20261210-branding-1">
+  <link rel="stylesheet" href="css/worthit-shell.css?v=20261210-icons-1">
   <style>
     .landing-hero {
       max-width: 1200px;
@@ -147,12 +147,9 @@
       margin-top: auto;
     }
 
-    .tool-card-cta::after {
-      content: '→';
-      transition: transform 0.3s ease;
-    }
+    .tool-card-cta .worthit-icon { transition: transform 0.3s ease; }
 
-    .tool-card:hover .tool-card-cta::after {
+    .tool-card:hover .tool-card-cta .worthit-icon {
       transform: translateX(4px);
     }
 
@@ -176,48 +173,48 @@
 
     <div class="tool-grid">
       <a href="earnit/index.html" class="tool-card">
-  <div class="tool-card-icon">💼</div>
+  <div class="tool-card-icon"><span data-worthit-icon="banknote"></span></div>
   <div class="tool-card-title">Income</div>
   <div class="tool-card-description">
     Track your income, salary history, and earnings over time.
   </div>
-  <div class="tool-card-cta">Open Income</div>
+  <div class="tool-card-cta">Open Income <span data-worthit-icon="arrow-right"></span></div>
 </a>
 
 <a href="spendit/index.html" class="tool-card">
-  <div class="tool-card-icon">💳</div>
+  <div class="tool-card-icon"><span data-worthit-icon="wallet"></span></div>
   <div class="tool-card-title">Wallet</div>
   <div class="tool-card-description">
     Track accounts, transactions, expenses, income, transfers, and wallet activity.
   </div>
-  <div class="tool-card-cta">Open Wallet</div>
+  <div class="tool-card-cta">Open Wallet <span data-worthit-icon="arrow-right"></span></div>
 </a>
       <a href="wishlist.html" class="tool-card" data-testid="tool-card-wishlist">
-        <div class="tool-card-icon">✨</div>
+        <div class="tool-card-icon"><span data-worthit-icon="heart"></span></div>
         <div class="tool-card-title">Wishlist</div>
         <div class="tool-card-description">Track everything you want to buy. Sort by priority, filter by category, and plan purchases smartly.</div>
-        <div class="tool-card-cta">Open Wishlist</div>
+        <div class="tool-card-cta">Open Wishlist <span data-worthit-icon="arrow-right"></span></div>
       </a>
 
       <a href="planner.html" class="tool-card" data-testid="tool-card-planner">
-        <div class="tool-card-icon">📅</div>
+        <div class="tool-card-icon"><span data-worthit-icon="calendar-days"></span></div>
         <div class="tool-card-title">Planner</div>
         <div class="tool-card-description">Plan your monthly expenses with priority levels, due dates, and recurring payment tracking.</div>
-        <div class="tool-card-cta">Open Planner</div>
+        <div class="tool-card-cta">Open Planner <span data-worthit-icon="arrow-right"></span></div>
       </a>
 
       <a href="savings.html" class="tool-card" data-testid="tool-card-savings">
-        <div class="tool-card-icon">🎯</div>
+        <div class="tool-card-icon"><span data-worthit-icon="target"></span></div>
         <div class="tool-card-title">Savings</div>
         <div class="tool-card-description">Set savings goals and watch your progress with beautiful visual progress bars.</div>
-        <div class="tool-card-cta">Open Savings</div>
+        <div class="tool-card-cta">Open Savings <span data-worthit-icon="arrow-right"></span></div>
       </a>
 
       <a href="networth.html" class="tool-card">
-  <div class="tool-card-icon">📊</div>
+  <div class="tool-card-icon"><span data-worthit-icon="chart-line"></span></div>
   <div class="tool-card-title">Net Worth</div>
   <div class="tool-card-description">See savings, debts, assets, wishlist value, and monthly burn rate in one dashboard.</div>
-  <div class="tool-card-cta">Open Net Worth</div>
+  <div class="tool-card-cta">Open Net Worth <span data-worthit-icon="arrow-right"></span></div>
 </a>
 
     </div>
@@ -286,7 +283,7 @@
           type="button"
           aria-label="Close backup options"
         >
-          &times;
+          <span data-worthit-icon="x"></span>
         </button>
       </div>
 
@@ -454,16 +451,17 @@
 
   </main>
 
-  <script src="js/networth-calculator.js"></script>
-  <script src="js/networth-history.js"></script>
-  <script src="js/worthit-calendar.js?v=20261209-calendar-2"></script>
-<script src="js/shared.js"></script>
-  <script src="js/worthit-modal.js"></script>
-  <script src="js/worthit-shell.js?v=20261210-branding-1"></script>
-  <script type="module" src="js/worthit-backup.js"></script>
+  <script src="js/worthit-icons.js?v=20261210-icons-1"></script>
+<script src="js/networth-calculator.js?v=20261210-icons-1"></script>
+  <script src="js/networth-history.js?v=20261210-icons-1"></script>
+  <script src="js/worthit-calendar.js?v=20261210-icons-1"></script>
+<script src="js/shared.js?v=20261210-icons-1"></script>
+  <script src="js/worthit-modal.js?v=20261210-icons-1"></script>
+  <script src="js/worthit-shell.js?v=20261210-icons-1"></script>
+  <script type="module" src="js/worthit-backup.js?v=20261210-icons-1"></script>
   <script
   type="module"
-  src="js/auth-shell.js"
+  src="js/auth-shell.js?v=20261210-icons-1"
 ></script>
 
   <script>
@@ -531,6 +529,6 @@
   window.renderWorthItHome = renderDashboard
   renderDashboard()
 </script>
-  <script type="module" src="js/home-sync.js"></script>
+  <script type="module" src="js/home-sync.js?v=20261210-icons-1"></script>
 </body>
 </html>

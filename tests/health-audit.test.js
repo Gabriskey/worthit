@@ -26,6 +26,7 @@ function fixture() {
     },
     watchAuthState() {}
   })
+  require("./helpers/icons.cjs")(context)
   vm.runInContext(read("shared.js"), context)
   context.showToast = message => notices.push(message)
   return { context, values, nodes, writes, notices }

@@ -1729,7 +1729,7 @@ function syncIncomeScrollOffset() {
         </div>
         <div class="entry-actions">
           <strong class="entry-amount">${escapeHtml(formatPeso(entry.salary))}</strong>
-          <button class="wishlist-icon-btn income-entry-edit-btn" type="button" onclick="editEntry('${entry.id}')" title="Edit income entry" aria-label="Edit income entry">✎</button>
+          <button class="wishlist-icon-btn income-entry-edit-btn" type="button" onclick="editEntry('${entry.id}')" title="Edit income entry" aria-label="Edit income entry">${window.WorthItIcons.render("pencil")}</button>
         </div>
       </div>
       ${entry.notes ? `<div class="hint">${escapeHtml(entry.notes)}</div>` : ''}

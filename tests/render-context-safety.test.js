@@ -53,6 +53,7 @@ function fixture(globals = {}) {
     fetch: forbidden, renderInjected: false, formatCurrency: value => `PHP ${Number(value) || 0}`,
     ...globals
   })
+  require("./helpers/icons.cjs")(context)
   load(context, "shared.js", "escapeWorthItHtml", "worthItHandlerArg", "cap")
   return { context, element }
 }

@@ -6,7 +6,7 @@
  <title>Wishlist | WorthIt</title>
   <link rel="icon" type="image/png" href="/assets/worthit_favicon.png?v=20261210-branding-1">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/worthit-shell.css?v=20261210-branding-1">
+  <link rel="stylesheet" href="css/worthit-shell.css?v=20261210-icons-1">
 </head>
 <body>
 <header
@@ -148,7 +148,7 @@
 
 <section id="wishlistCollectionsSection" class="wishlist-panel" style="margin:0 1.5rem 1.5rem;">
   <div id="wishlistCollectionsHeader" class="wishlist-collection-detail-bar" style="display:none;">
-  <button class="btn btn-secondary" type="button" onclick="backToCollectionsView()">← Back</button>
+  <button class="btn btn-secondary" type="button" onclick="backToCollectionsView()"><span data-worthit-icon="arrow-left"></span> Back</button>
 
   <div class="wishlist-collection-detail-copy">
     <h3 id="activeCollectionTitle" style="margin:0;"></h3>
@@ -210,7 +210,7 @@
         onclick="closeWishlistModal()"
         style="background:none; border:none; color:var(--text-secondary); font-size:1.3rem; cursor:pointer; line-height:1;"
         data-testid="wishlist-modal-close-btn"
-      >✖</button>
+       aria-label="Close"><span data-worthit-icon="x"></span></button>
     </div>
 
     <div class="form-group">
@@ -250,7 +250,7 @@
   <div class="modal-content">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
       <h3 style="margin:0;">Edit Product Link</h3>
-      <button type="button" onclick="closeWishlistLinkModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.3rem; cursor:pointer;">✖</button>
+      <button type="button" onclick="closeWishlistLinkModal()" style="background:none; border:none; color:var(--text-secondary); font-size:1.3rem; cursor:pointer;" aria-label="Close"><span data-worthit-icon="x"></span></button>
     </div>
 
     <div class="form-group">
@@ -273,7 +273,7 @@
         type="button"
         onclick="closeCreateCollectionModal()"
         style="background:none; border:none; color:var(--text-secondary); font-size:1.3rem; cursor:pointer; line-height:1;"
-      >✖</button>
+       aria-label="Close"><span data-worthit-icon="x"></span></button>
     </div>
 
     <div class="form-group">
@@ -281,7 +281,7 @@
     </div>
 
     <div class="form-group">
-      <input id="wishlistCollectionSymbol" placeholder="Symbol / emoji (example: 🏠)">
+      <input id="wishlistCollectionSymbol" placeholder="Optional symbol (your choice)">
     </div>
 
     <div class="form-group">
@@ -307,7 +307,7 @@
         type="button"
         onclick="closeEditCollectionModal()"
         style="background:none; border:none; color:var(--text-secondary); font-size:1.3rem; cursor:pointer; line-height:1;"
-      >✖</button>
+       aria-label="Close"><span data-worthit-icon="x"></span></button>
     </div>
 
     <div class="form-group">
@@ -341,7 +341,7 @@
         type="button"
         onclick="closeMoveWishlistItemModal()"
         style="background:none; border:none; color:var(--text-secondary); font-size:1.3rem; cursor:pointer; line-height:1;"
-      >✖</button>
+       aria-label="Close"><span data-worthit-icon="x"></span></button>
     </div>
 
     <p id="moveWishlistItemLabel" style="margin-bottom:1rem; color:var(--text-secondary);"></p>
@@ -392,7 +392,7 @@
         style="width:100%; justify-content:center; background:rgba(239,68,68,0.15); border-color:var(--danger); color:var(--danger);"
         data-testid="wishlist-remove-from-planner-btn"
       >
-        🗑 Remove from Planner
+        <span data-worthit-icon="unlink"></span> Remove from Planner
       </button>
     </div>
 
@@ -404,38 +404,39 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="js/networth-calculator.js"></script>
-<script src="js/networth-history.js"></script>
-<script src="js/worthit-calendar.js?v=20261209-calendar-2"></script>
-<script src="js/shared.js"></script>
-<script src="js/worthit-modal.js"></script>
-<script src="js/wishlist.js"></script>
-<script src="js/worthit-shell.js?v=20261210-branding-1"></script>
+<script src="js/worthit-icons.js?v=20261210-icons-1"></script>
+<script src="js/networth-calculator.js?v=20261210-icons-1"></script>
+<script src="js/networth-history.js?v=20261210-icons-1"></script>
+<script src="js/worthit-calendar.js?v=20261210-icons-1"></script>
+<script src="js/shared.js?v=20261210-icons-1"></script>
+<script src="js/worthit-modal.js?v=20261210-icons-1"></script>
+<script src="js/wishlist.js?v=20261210-icons-1"></script>
+<script src="js/worthit-shell.js?v=20261210-icons-1"></script>
 <script
   type="module"
-  src="js/auth-shell.js"
+  src="js/auth-shell.js?v=20261210-icons-1"
 ></script>
 
 <script
   type="module"
-  src="js/planit-sync.js"
+  src="js/planit-sync.js?v=20261210-icons-1"
 ></script>
 
 <div class="quick-action-overlay" id="quickActionOverlay" onclick="closeQuickAddMenu()"></div>
 
 <div class="quick-action-menu" id="quickActionMenu">
   <button class="quick-action-row" type="button" onclick="openCreateCollectionModal(); closeQuickAddMenu();">
-    <span class="quick-action-icon">＋</span>
+    <span class="quick-action-icon"><span data-worthit-icon="plus"></span></span>
     <span class="quick-action-label">Create Wishlist</span>
   </button>
 
   <button class="quick-action-row" type="button" onclick="openWishlistModal(); closeQuickAddMenu();">
-    <span class="quick-action-icon">♡</span>
+    <span class="quick-action-icon"><span data-worthit-icon="heart"></span></span>
     <span class="quick-action-label">Add Wish</span>
   </button>
 </div>
 
-<button class="floating-add-btn" id="floatingAddBtn" type="button" onclick="toggleQuickAddMenu()">＋</button>
+<button class="floating-add-btn" id="floatingAddBtn" type="button" onclick="toggleQuickAddMenu()" aria-label="Add"><span data-worthit-icon="plus"></span></button>
 
 </body>
 </html>

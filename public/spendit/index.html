@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="/assets/worthit_favicon.png?v=20261210-branding-1">
   <link rel="stylesheet" href="../css/spendit.css">
 
-<link rel="stylesheet" href="../css/worthit-shell.css?v=20261210-branding-1">
+<link rel="stylesheet" href="../css/worthit-shell.css?v=20261210-icons-1">
 
 </head>
 <body>
@@ -49,7 +49,7 @@
         <aside class="category-sidebar card">
           <div class="toolbar">
             <h2>Filter Categories</h2>
-            <button class="mini-icon-btn" type="button" onclick="toggleAllDashboardCategories()">✓</button>
+            <button class="mini-icon-btn" type="button" onclick="toggleAllDashboardCategories()" aria-label="Select all"><span data-worthit-icon="check"></span></button>
           </div>
 
           <input id="dashboardCategorySearch" class="category-search-input" placeholder="Search categories..." oninput="renderDashboard()">
@@ -212,13 +212,13 @@
 <section id="accountDetailPage" class="page">
   <section class="card">
 <div class="toolbar account-detail-toolbar">
-  <button class="btn" type="button" onclick="backToAccounts()">← Back</button>
+  <button class="btn" type="button" onclick="backToAccounts()"><span data-worthit-icon="arrow-left"></span> Back</button>
 </div>
 
 <div class="toolbar">
   <div id="accountDetailTitle" class="account-detail-banner">Account</div>
 <button class="btn edit-account-btn" type="button" onclick="editAccount(selectedAccountId)" aria-label="Edit account">
-  ✎
+  <span data-worthit-icon="pencil"></span>
 </button>
 </div>
 
@@ -226,7 +226,7 @@
       <div class="stat balance-stat">
         <div class="stat-label-row">
           <div class="label">Balance</div>
-          <button class="balance-edit-btn" type="button" onclick="openBalanceChoiceModal()" title="Adjust balance">✎</button>
+          <button class="balance-edit-btn" type="button" onclick="openBalanceChoiceModal()" title="Adjust balance"><span data-worthit-icon="pencil"></span></button>
         </div>
         <div class="value" id="detailBalance">₱0</div>
       </div>
@@ -234,7 +234,7 @@
     </section>
 
     <div class="toolbar">
-      <h2 id="accountDetailRecordsTitle">📋 Records</h2>
+      <h2 id="accountDetailRecordsTitle"><span data-worthit-icon="clipboard-list"></span> Records</h2>
       <select id="detailRecordFilter" style="width:auto; min-width:150px;" onchange="render()">
         <option value="all">All records</option>
         <option value="income">Income only</option>
@@ -253,7 +253,7 @@
 
 id="quickOverlay" onclick="toggleQuick(false)"></div>
 <div class="quick-action-menu" id="quickMenu">
-  <button class="quick-action-item" type="button" onclick="openRecordModal()"><span class="quick-action-label">New Record</span><span class="quick-action-circle">＋</span></button>
+  <button class="quick-action-item" type="button" onclick="openRecordModal()"><span class="quick-action-label">New Record</span><span class="quick-action-circle"><span data-worthit-icon="plus"></span></span></button>
 </div>
 <button class="floating-add-btn" id="quickAddBtn" type="button" onclick="toggleQuick()">+</button>
 
@@ -282,7 +282,7 @@ id="quickOverlay" onclick="toggleQuick(false)"></div>
     <form id="recordForm">
       <div class="record-topbar">
         <h3 id="recordModalTitle">ADD ENTRY</h3>
-        <button class="record-modal-close" type="button" onclick="closeRecordModal()" aria-label="Close entry modal">×</button>
+        <button class="record-modal-close" type="button" onclick="closeRecordModal()" aria-label="Close entry modal"><span data-worthit-icon="x"></span></button>
       </div>
 
       <div class="record-type-area">
@@ -355,7 +355,7 @@ id="quickOverlay" onclick="toggleQuick(false)"></div>
               <label>Category</label>
               <input id="recordCategory" type="hidden" value="Food & Drinks|">
               <button class="category-picker-btn" type="button" onclick="openCategoryPicker()">
-                <span id="categoryPickerIcon" class="category-picker-icon">🍴</span>
+                <span id="categoryPickerIcon" class="category-picker-icon"><span data-worthit-icon="utensils"></span></span>
                 <span id="categoryPickerText">Food & Drinks</span>
               </button>
 
@@ -452,23 +452,24 @@ id="quickOverlay" onclick="toggleQuick(false)"></div>
   </div>
 </div>
 
-<script src="../js/worthit-modal.js"></script>
-<script src="../js/networth-calculator.js"></script>
-<script src="../js/networth-history.js"></script>
-<script src="../js/spendit-categories.js"></script>
-<script src="../js/worthit-calendar.js?v=20261209-calendar-2"></script>
-<script src="../js/spendit-app.js"></script>
+<script src="../js/worthit-icons.js?v=20261210-icons-1"></script>
+<script src="../js/worthit-modal.js?v=20261210-icons-1"></script>
+<script src="../js/networth-calculator.js?v=20261210-icons-1"></script>
+<script src="../js/networth-history.js?v=20261210-icons-1"></script>
+<script src="../js/spendit-categories.js?v=20261210-icons-1"></script>
+<script src="../js/worthit-calendar.js?v=20261210-icons-1"></script>
+<script src="../js/spendit-app.js?v=20261210-icons-1"></script>
 
-<script src="../js/worthit-shell.js?v=20261210-branding-1"></script>
+<script src="../js/worthit-shell.js?v=20261210-icons-1"></script>
 
 <script
   type="module"
-  src="../js/auth-shell.js"
+  src="../js/auth-shell.js?v=20261210-icons-1"
 ></script>
 
 <script
   type="module"
-  src="../js/spendit-sync.js"
+  src="../js/spendit-sync.js?v=20261210-icons-1"
 ></script>
 
 </body>

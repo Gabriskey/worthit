@@ -11,6 +11,7 @@ function setup() {
     addEventListener(name,callback) { this.listeners[name] = callback }
   }
   const context = {window:{},document:{readyState:'loading',addEventListener(){},createElement(){return new Element()}},Date}
+  require('./helpers/icons.cjs')(context)
   vm.runInNewContext(fs.readFileSync('public/js/worthit-calendar.js','utf8'),context)
   return {api:context.window.WorthItCalendar,root:new Element()}
 }

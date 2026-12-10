@@ -1,6 +1,6 @@
 import { watchAuthState } from "./auth.js"
 import { loadUserAppState } from "./database.js"
-import "./cloud-loading.js"
+import "./cloud-loading.js?v=20261210-icons-1"
 
 const HOME_STORAGE_KEYS = Object.freeze([
   "expensepath-accounts-v1",

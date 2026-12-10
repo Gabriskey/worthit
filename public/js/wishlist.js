@@ -160,7 +160,7 @@ function normalizeWishlistCollection(collection = {}) {
   return {
     id: collection.id || `collection_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name: String(collection.name || "").trim() || "untitled",
-    symbol: String(collection.symbol || "✨").trim() || "✨",
+    symbol: String(collection.symbol || "").trim(),
     notes: String(collection.notes || "").trim()
   }
 }
@@ -389,7 +389,7 @@ function createWishlistCollection() {
   const notesInput = document.getElementById("wishlistCollectionNotes")
 
   const name = String(nameInput.value || "").trim()
-  const symbol = String(symbolInput.value || "").trim() || "✨"
+  const symbol = String(symbolInput.value || "").trim()
   const notes = String(notesInput.value || "").trim()
 
   if (!name) {
@@ -452,7 +452,7 @@ function saveEditedCollection() {
   const notesInput = document.getElementById("editWishlistCollectionNotes")
 
   const name = String(nameInput.value || "").trim()
-  const symbol = String(symbolInput.value || "").trim() || "✨"
+  const symbol = String(symbolInput.value || "").trim()
   const notes = String(notesInput.value || "").trim()
 
   if (!name) {
@@ -1175,7 +1175,7 @@ function renderWishlistCollections(items) {
           </div>
 
           <div class="wishlist-collection-symbol-wrap">
-            <span class="wishlist-collection-symbol">☆</span>
+            <span class="wishlist-collection-symbol">${window.WorthItIcons.render("folder-heart")}</span>
           </div>
         </div>
       </button>
@@ -1227,7 +1227,7 @@ function renderWishlistCollections(items) {
             </div>
 
             <div class="wishlist-collection-symbol-wrap">
-              <span class="wishlist-collection-symbol">${escapeWorthItHtml(collection.symbol)}</span>
+              <span class="wishlist-collection-symbol">${collection.symbol ? escapeWorthItHtml(collection.symbol) : window.WorthItIcons.render("folder-heart",32)}</span>
             </div>
           </div>
         </button>
@@ -1246,7 +1246,7 @@ function renderWishlistCollections(items) {
 
   if (header && activeCollection) {
     header.style.display = "flex"
-    title.textContent = `${activeCollection.symbol} ${cap(activeCollection.name)}`
+    title.innerHTML = `${activeCollection.symbol ? escapeWorthItHtml(activeCollection.symbol) : window.WorthItIcons.render("folder-heart")} ${escapeWorthItHtml(cap(activeCollection.name))}`
     notes.textContent = activeCollection.notes || "No notes yet."
   }
 
@@ -1288,9 +1288,7 @@ isPlanned
   onclick="event.preventDefault(); event.stopPropagation(); openWishlistPlannerModal(${worthItHandlerArg(item.id)}, 'move')"
   title="Edit date"
   aria-label="Edit date"
->
-  ✎
-</button>`
+>${window.WorthItIcons.render("pencil")}</button>`
   : `<button class="wishlist-add-btn" type="button" onclick="openWishlistPlannerModal(${worthItHandlerArg(item.id)}, 'copy')">Add Date</button>`
         }
         ${
@@ -1307,9 +1305,7 @@ isPlanned
     `
 }
 
-<button class="wishlist-delete-btn" onclick="confirmWishlistDelete(${worthItHandlerArg(item.id)})">
-  🗑
-</button>
+<button class="wishlist-delete-btn" onclick="confirmWishlistDelete(${worthItHandlerArg(item.id)})" aria-label="Delete">${window.WorthItIcons.render("trash-2")}</button>
       </div>
       </div>
     `
@@ -1402,9 +1398,7 @@ const safeLink = item.link
         onclick="event.preventDefault(); event.stopPropagation(); editWishlistLink(${worthItHandlerArg(item.id)})"
         title="Edit link"
         aria-label="Edit link"
-      >
-        ✎
-      </button>
+      >${window.WorthItIcons.render("pencil")}</button>
     </div>
   `
   : `
@@ -1476,7 +1470,7 @@ const safeLink = item.link
   <button class="wishlist-owned-btn" type="button" onclick="markWishlistPurchased(${worthItHandlerArg(item.id)})">
     Mark as purchased
   </button>
-  <button class="wishlist-delete-btn" onclick="confirmWishlistDelete(${worthItHandlerArg(item.id)})">🗑</button>
+  <button class="wishlist-delete-btn" onclick="confirmWishlistDelete(${worthItHandlerArg(item.id)})" aria-label="Delete">${window.WorthItIcons.render("trash-2")}</button>
 </div>
       </div>
     `

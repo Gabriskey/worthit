@@ -47,6 +47,7 @@ function fixture(year = 2026) {
     render() {}, renderPayoffTracker() {}, toggleGlobal() {}, closePayoffModal() {},
     editingPayoffId: "", monthChecks: node("monthChecks")
   })
+  require("./helpers/icons.cjs")(context)
   return { context, values, nodes, node, writes, cloudWrites, notices }
 }
 

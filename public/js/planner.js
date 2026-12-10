@@ -283,9 +283,7 @@ const safeLink = e.link
         onclick="event.preventDefault(); event.stopPropagation(); editPlannerLink('${m}', ${i})"
         title="Edit link"
         aria-label="Edit link"
-      >
-        ✎
-      </button>
+      >${window.WorthItIcons.render("pencil")}</button>
     </div>
   `
   : `
@@ -323,7 +321,7 @@ onclick="cyclePriority('${m}',${i})">${p}</td>
   <button class="wishlist-owned-btn" type="button" onclick="markPlannerPurchased('${m}', ${i})">
     Mark as purchased
   </button>
-  <button type="button" class="remove-btn" aria-label="Delete planner item" onclick="removeExpense('${m}',${i})">&#215;</button>
+  <button type="button" class="remove-btn" aria-label="Delete planner item" onclick="removeExpense('${m}',${i})">${window.WorthItIcons.render("trash-2")}</button>
 </td>
 </tr>`
     })

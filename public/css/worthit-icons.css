@@ -1,0 +1,21 @@
+/* Shared icons remain presentation-only; button hit areas are independent. */
+.worthit-icon { display: inline-block; flex-shrink: 0; vertical-align: middle; overflow: visible; pointer-events: none; }
+[data-worthit-icon] { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
+.tool-card-icon { color: var(--worthit-shell-accent); }
+.tool-card-icon .worthit-icon { width: 32px; height: 32px; }
+.worthit-cloud-loading__mark img { display: block; width: 56px; height: 56px; object-fit: contain; margin: auto; }
+.worthit-date-trigger { display: inline-flex; align-items: center; gap: 10px; }
+.worthit-sidebar .worthit-shell__account-chevron { display: inline-flex; }
+.record-icon, .category-icon, .picker-circle, .category-picker-icon { display: inline-flex; align-items: center; justify-content: center; }
+.record-edit-btn, .record-delete-btn, .wishlist-delete-btn, .wishlist-icon-btn, .modal-x-btn { display: inline-flex; align-items: center; justify-content: center; }
+.worthit-backup-result-line .worthit-icon { margin-right: 4px; }
+.wishlist-collection-symbol .worthit-icon { vertical-align: middle; }
+@media (max-width: 700px) {
+  .record-edit-btn, .record-delete-btn, .wishlist-delete-btn, .wishlist-icon-btn, .modal-x-btn { min-width: 44px; min-height: 44px; }
+}
+.account-picker-chevron { background: transparent !important; -webkit-mask: none !important; mask: none !important; display: inline-flex; align-items: center; }
+.payoff-dropdown .payoff-dropdown-arrow { border: 0; width: 20px; height: 20px; transform: none; }
+.payoff-dropdown[open] .payoff-dropdown-arrow { transform: rotate(180deg); }
+@media (max-width: 700px) {
+  button:has(> [data-worthit-icon]:only-child) { min-width: 44px; min-height: 44px; }
+}

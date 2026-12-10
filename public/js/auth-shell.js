@@ -4,7 +4,7 @@ import {
   watchAuthState
 } from "./auth.js";
 
-import "./cloud-loading.js";
+import "./cloud-loading.js?v=20261210-icons-1";
 
 
 function getUserLabel(user) {
@@ -183,7 +183,7 @@ function initializeAuthShell() {
           class="worthit-shell__account-chevron"
           aria-hidden="true"
         >
-          ▾
+          ${window.WorthItIcons.render("chevron-down",16)}
         </span>
       `;
 

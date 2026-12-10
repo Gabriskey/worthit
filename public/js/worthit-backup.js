@@ -993,7 +993,8 @@ function sectionCounts(data, area) {
 function addResultLine(parent, symbol, text, type = "valid") {
   const line = document.createElement("div")
   line.className = `worthit-restore-result__line worthit-restore-result__line--${type}`
-  line.textContent = `${symbol} ${text}`
+  line.innerHTML = window.WorthItIcons.render(symbol === '!' ? 'circle-alert' : symbol,18)
+  line.append(document.createTextNode(' ' + text))
   parent.appendChild(line)
 }
 
@@ -1590,7 +1591,7 @@ function initializeWorthItBackup() {
       const details = addResultCard(restoreResults, "Preview unavailable")
       addResultLine(
         details,
-        "×",
+        "circle-x",
         "The signed-in account changed. Choose the backup file again.",
         "blocking"
       )
@@ -1615,7 +1616,7 @@ function initializeWorthItBackup() {
 
     restoreResults.replaceChildren()
     const summary = addResultCard(restoreResults, "Restore preview")
-    addResultLine(summary, "✓", "Valid backup. This preview makes no changes.", "valid")
+    addResultLine(summary, "check-circle", "Valid backup. This preview makes no changes.", "valid")
 
     if (!selectedAreas.length) {
       addResultLine(summary, "!", "Choose at least one available section to preview.", "warning")
@@ -1636,11 +1637,11 @@ function initializeWorthItBackup() {
         const details = addResultCard(restoreResults, AREA_LABELS[area])
         addResultLine(
           details,
-          "✓",
+          "check-circle",
           `Would replace: ${expectedStorageKeys(area).join(", ")}`,
           "valid"
         )
-        addResultLine(details, "✓", sectionCounts(restoreBackup.data, area).join(" • "), "valid")
+        addResultLine(details, "check-circle", sectionCounts(restoreBackup.data, area).join(" • "), "valid")
       })
 
       if (!replacePlan.blockers.length && !replacePlan.replacedAreas.length) {
@@ -1686,7 +1687,7 @@ function initializeWorthItBackup() {
           const plannerCount = countPlannerEntries(restoreBackup.data, area)
           addResultLine(
             details,
-            "✓",
+            "check-circle",
             `Planner entries: ${countPlannerEntries(restoreBackup.data, area)}`,
             "valid"
           )
@@ -1701,7 +1702,7 @@ function initializeWorthItBackup() {
           if (idless) {
             addResultLine(
               details,
-              "×",
+              "circle-x",
               `${idless} Planner entries cannot currently be safely added because they do not have stable IDs.`,
               "blocking"
             )
@@ -1748,12 +1749,12 @@ function initializeWorthItBackup() {
         restoreResults,
         mode === "add" ? "Add blockers" : "Blocking relationship conflicts"
       )
-      blockers.forEach(message => addResultLine(details, "×", message, "blocking"))
+      blockers.forEach(message => addResultLine(details, "circle-x", message, "blocking"))
     } else {
       const details = addResultCard(restoreResults, "Relationships")
       addResultLine(
         details,
-        "✓",
+        "check-circle",
         warnings.length
           ? "No blocking relationship conflicts. Review unavailable purchase details above."
           : "Selected active relationships can be resolved by stable IDs.",
@@ -2019,7 +2020,7 @@ function initializeWorthItBackup() {
       const details = addResultCard(restoreResults, "Replace complete")
       addResultLine(
         details,
-        "✓",
+        "check-circle",
         `Replaced: ${result.replacePlan.replacedAreas.map(area => AREA_LABELS[area]).join(", ")}`,
         "valid"
       )

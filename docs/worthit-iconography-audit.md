@@ -1,3 +1,111 @@
+# Implemented universal icon system - 2026-12-10
+
+This section supersedes the recommendations and current-state claims in the historical baseline below. Baseline line references remain historical; use the current source for implementation locations.
+
+## Implemented behavior
+
+- One shared classic script, public/js/worthit-icons.js, provides allowlisted fixed SVG paths, sanitized fixed sizes, safe unknown-key fallback, aria-hidden decorative markup, direct rendering, and data-attribute hydration for static markup. No external dependency was installed.
+- Seven main pages load it before their application/shell scripts. Changed scripts/styles have versioned URLs to avoid mixing cached emoji consumers with new category metadata.
+- Sidebar and Dashboard share the same destination artwork: layout-dashboard, banknote, wallet, heart, calendar-days, target, chart-line. Dashboard glyphs are gold and 32px; standard glyphs are 18-20px, viewBox 24, stroke 1.7, rounded ends/joins. PNG logo/favicon and wordmark remain intact. The 404 page has no application emoji and needs no renderer.
+- Cloud loading uses the existing unchanged /assets/worthit_favicon.png, 56px and object-fit contain. Loading, error, recovery, authentication, save-status and completion code is unchanged. home-sync.js only changes the shared loading-module import URL to match auth-shell.js, preserving a single module instance.
+- Edit/delete/add/close/unlink/records/recurrence/check/status/chevron/calendar/back/forward/menu controls use shared SVGs. Existing IDs, arguments, confirmations and protections are preserved. Destructive colors are retained, and icon-only controls have accessible labels/titles. New icon CSS separates glyph sizing from 44px mobile targets.
+- Wallet picker glyphs use trusted SVG rather than textContent. All active and retained category rendering paths were converted; retained functions were not deleted. Unknown categories use an ellipsis glyph without changing stored category names. Native select options and chart drawing remain text/shapes.
+- Calculator backspace and transfer-direction *display* use SVG; the backspace command remains U+232B and all numeric/operators/arithmetic validation remains unchanged.
+- Backup/Restore status icons changed only in addResultLine/call-site display tokens. Diagnostic text is appended as a text node, not parsed as HTML. Restore planning/validation, writes, IDs and backup formats are unchanged.
+
+## Final approved category mapping
+
+The only canonical category definitions remain in public/js/spendit-categories.js. iconKey is in-memory presentation metadata, not transaction schema. Every existing name, color and all 71 subcategory names were compared with the pre-change source and verified identical.
+
+| Exact category | Icon key | Unchanged color |
+| --- | --- | --- |
+| Food & Drinks | utensils | #AF5031 |
+| Shopping | shopping-bag | #77C7CC |
+| Housing | house | #F28A13 |
+| Transportation | bus | #092F33 |
+| Vehicle | car-front | #092F33 |
+| Life & Entertainment | ticket | #4B5B34 |
+| Communication, PC | laptop | #890204 |
+| Financial expenses | receipt-text | #7D6A91 |
+| Investments | trending-up | #B8845F |
+| Income | banknote | #D7A958 |
+| Others | ellipsis | #74766F |
+
+Colored circles retain their original backgrounds and use a computed light/dark foreground with at least 4.5:1 contrast against the swatch (tested for all 11). Uncolored Dashboard filters use inherited currentColor, so a category foreground chosen for a dark circle is not incorrectly placed on a light uncolored surface. Chart palettes are unchanged.
+
+## Wishlist compatibility and final emoji inventory
+
+- Existing nonempty collection.symbol values remain escaped user content, including saved sparkle symbols. Native options remain text-only. No record was migrated or rewritten.
+- Existing backup validation accepts empty/missing string symbols. New collections without a symbol use an empty supported string; cards and collection headings render folder-heart as a display fallback. Missing/empty existing symbols likewise get a display-only fallback. SVG is never persisted in symbol.
+- The original legacy parser/migration behavior was preserved, including three sparkle literals in parseLegacyCategory(): wishlist.js lines 206, 213, 219 at validation time. That compatibility helper currently has no call site. These three literals were not stripped because this task explicitly preserves legacy behavior.
+- One check-mark emoji remains in a non-rendered Planner source comment (planner.js:173). It never enters the interface.
+- **Before: 35 emoji source occurrences across 17 unique sequences**, including dormant/default paths (historical audit methodology below).
+- **After: zero application-generated visible decorative emoji usages.** Four pictographic source hits remain: the three legacy-parser defaults and one comment. Saved/user-entered emoji may still be visible by design and are not application-owned replacements.
+- Decoded numeric entities, Unicode escapes, variation sequences and CSS were rescanned. No other application-owned pictographic literals remain. Mathematical operators, currency, semantic direction arrows and punctuation remain text. No blanket Unicode replacement was used.
+
+## Validation and limitations
+
+- Baseline: 191 tests passed before editing.
+- Final suite: **208 tests passed**, including 17 new renderer/category/contrast/load-order/collection/backup-status tests. Existing safety assertions were preserved; isolated fixtures now load the real shared renderer and canonical categories without running browser hydration.
+- Syntax checks cover modified public JavaScript and test/helper files; git diff --check passed.
+- Actual isolated Edge/Playwright checks: all seven pages at 320, 390, 430 and 1440px in both light/dark themes; shared navigation/card icons, intact branding, image loading, saved custom collection symbols, missing-symbol folder fallback, all 11 category glyphs and 71 inherited subcategory icons, and category selection. No browser runtime errors occurred.
+- Additional real-DOM synthetic Wallet tests at 390/1440px: expense/income/Planner expense, transfer with/without fee, edit initialization, save without duplicates, cancel, refresh, Add Entry, and generated-fee/Income protection notices passed. No production Firebase writes were used.
+- Isolated browser tests stub authentication/cloud/purchase services. They are not a claim of production sign-in or real cloud restore/purchase testing. Existing regression tests cover the protected data paths; manual live checks are still required.
+- Mobile document widths stayed at 320/390/430 for Dashboard, Income, Wallet, Planner, Net Worth. Wishlist/Savings retain their previously observed 904px content overflow at those widths; no new overflow was introduced. Desktop pages measured 1440px at a 1440px viewport. This icon task does not redesign those layouts.
+- Adjacent issue confirmed but not modified: positionCategoryDropdown() uses sidebar.getBoundingClientRect().bottom as a top-header boundary. In a 390x400 viewport it produced a 122px dropdown below the button despite about 180px available above it; the top boundary is incorrectly 416px. Reproduce: open Wallet Add/Edit Entry on a short phone viewport, scroll the Category button into view, open the picker. The list remains scrollable but cannot choose the more spacious above-button position. A separate small layout task should handle this; no positioning/financial code was changed here.
+
+## Changed/created files
+
+- AGENTS.md
+- docs/worthit-iconography-audit.md
+- public/css/worthit-calendar.css
+- public/css/worthit-icons.css
+- public/css/worthit-shell.css
+- public/earnit/index.html
+- public/index.html
+- public/js/auth-shell.js
+- public/js/cloud-loading.js
+- public/js/earnit-app.js
+- public/js/home-sync.js
+- public/js/planner.js
+- public/js/savings.js
+- public/js/spendit-app.js
+- public/js/spendit-categories.js
+- public/js/wishlist.js
+- public/js/worthit-backup.js
+- public/js/worthit-calendar.js
+- public/js/worthit-icons.js
+- public/js/worthit-shell.js
+- public/networth.html
+- public/planner.html
+- public/savings.html
+- public/spendit/index.html
+- public/wishlist.html
+- tests/health-audit.test.js
+- tests/helpers/icons.cjs
+- tests/input-safety.test.js
+- tests/render-context-safety.test.js
+- tests/spendit-edit-modal.test.js
+- tests/worthit-calendar.test.js
+- tests/worthit-icons.test.js
+
+## Release and manual live tests
+
+Deployment status: Firebase Hosting deployment succeeded to https://worthitright.web.app using the exact authorized command. Live shared icon JavaScript/CSS, canonical category mapping, loading helper, and all seven page entry points were fetched and verified byte-for-byte against the validated local files. No staging, commit or push is authorized by this task. AGENTS.md now defines TPCTC = Test Passed, Committed, Tree Clean (tested, committed, pushed, clean); defining the term does not authorize Git operations.
+
+After release:
+1. Refresh, visit every section, verify favicon/sidebar logo and matching gold Dashboard icons.
+2. Open Wallet category selection, including subcategories; check the eleven swatches and selection. Verify the short-screen dropdown limitation separately.
+3. With tiny synthetic/test-account values, check expense/income/transfer editing, calculator AC/backspace/operators, same record counts and balances, and both protected-record notices.
+4. Check Planner payoff actions and Add to Wallet / Link Existing Wallet purchase options; verify links and no duplicate expenses.
+5. Check Wishlist collection with a custom symbol and a new empty symbol, unlink a test wish, and test Savings actions with a temporary goal.
+6. Open Backup/Restore preview and check success/warning/error icons and existing confirmation controls. Avoid a real restore merely for visual testing.
+7. Check keyboard labels, Escape/Cancel, phone touch targets, and light/dark contrast.
+
+---
+
+## Historical baseline audit (before this implementation)
+
 # WorthIt Iconography Audit
 
 Inspected: 2026-12-10. Source: current local repository, including the pending branding work. Inspection only: no application code, stored records, category definitions, or icon libraries changed. Only AGENTS.md and this report are authorized edits in this task.

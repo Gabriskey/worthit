@@ -61,7 +61,7 @@ function createCloudLoadingScreen() {
   loadingScreen.innerHTML = `
     <div class="worthit-cloud-loading__inner">
       <div class="worthit-cloud-loading__mark">
-        💸
+        <img src="/assets/worthit_favicon.png?v=20261210-branding-1" width="56" height="56" alt="">
       </div>
 
       <div class="worthit-cloud-loading__text">

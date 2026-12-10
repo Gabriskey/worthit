@@ -6,7 +6,7 @@
   <title>Planner | WorthIt</title>
   <link rel="icon" type="image/png" href="/assets/worthit_favicon.png?v=20261210-branding-1">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/worthit-shell.css?v=20261210-branding-1">
+  <link rel="stylesheet" href="css/worthit-shell.css?v=20261210-icons-1">
   <link rel="stylesheet" href="css/planner-mobile.css">
 </head>
 <body class="planner-mobile-page">
@@ -63,7 +63,7 @@
       Add Payoff
     </button>
     <span class="payoff-dropdown-title">INSTALLMENTS</span>
-    <span class="payoff-dropdown-arrow" aria-hidden="true"></span>
+    <span class="payoff-dropdown-arrow" data-worthit-icon="chevron-down" aria-hidden="true"></span>
   </summary>
 
   <section class="summary-grid payoff-summary-grid payoff-summary-inside-dropdown">
@@ -133,7 +133,7 @@
   <div class="modal-content">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
       <h3 id="payoffModalTitle" style="margin:0;">Add Payoff</h3>
-      <button type="button" onclick="closePayoffModal()" class="modal-x-btn">✖</button>
+      <button type="button" onclick="closePayoffModal()" class="modal-x-btn" aria-label="Close"><span data-worthit-icon="x"></span></button>
     </div>
 
     <div class="form-group">
@@ -208,28 +208,29 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="js/networth-calculator.js"></script>
-<script src="js/networth-history.js"></script>
-<script src="js/worthit-calendar.js?v=20261209-calendar-2"></script>
-<script src="js/shared.js"></script>
-<script src="js/worthit-modal.js"></script>
-<script src="js/spendit-categories.js"></script>
-<script src="js/planner.js"></script>
-<script src="js/worthit-shell.js?v=20261210-branding-1"></script>
+<script src="js/worthit-icons.js?v=20261210-icons-1"></script>
+<script src="js/networth-calculator.js?v=20261210-icons-1"></script>
+<script src="js/networth-history.js?v=20261210-icons-1"></script>
+<script src="js/worthit-calendar.js?v=20261210-icons-1"></script>
+<script src="js/shared.js?v=20261210-icons-1"></script>
+<script src="js/worthit-modal.js?v=20261210-icons-1"></script>
+<script src="js/spendit-categories.js?v=20261210-icons-1"></script>
+<script src="js/planner.js?v=20261210-icons-1"></script>
+<script src="js/worthit-shell.js?v=20261210-icons-1"></script>
 
 <script
   type="module"
-  src="js/auth-shell.js"
+  src="js/auth-shell.js?v=20261210-icons-1"
 ></script>
 
 <script
   type="module"
-  src="js/planit-sync.js"
+  src="js/planit-sync.js?v=20261210-icons-1"
 ></script>
 
 <script
   type="module"
-  src="js/planner-spendit-purchase.js"
+  src="js/planner-spendit-purchase.js?v=20261210-icons-1"
 ></script>
 
 <div class="quick-action-overlay" id="quickActionOverlay" onclick="closeQuickAddMenu()"></div>
@@ -241,12 +242,12 @@
   </button>
 
   <button class="quick-action-row" type="button" onclick="toggleGlobal(); closeQuickAddMenu();">
-    <span class="quick-action-icon">↻</span>
+    <span class="quick-action-icon"><span data-worthit-icon="repeat"></span></span>
     <span class="quick-action-label">Add Recurring Expense</span>
   </button>
 </div>
 
-<button class="floating-add-btn" id="floatingAddBtn" type="button" onclick="toggleQuickAddMenu()">＋</button>
+<button class="floating-add-btn" id="floatingAddBtn" type="button" onclick="toggleQuickAddMenu()" aria-label="Add"><span data-worthit-icon="plus"></span></button>
 
 </body>
 </html>

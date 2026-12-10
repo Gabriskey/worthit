@@ -183,6 +183,8 @@ While editing:
 
 ## Git Rules
 
+TPCTC = Test Passed, Committed, Tree Clean. This means the requested implementation was successfully tested, committed, pushed, and the working tree is clean. The abbreviation does not authorize automatic commits or pushes; wait for an explicit request.
+
 Git is used as the project's safety/checkpoint system.
 
 Do not:

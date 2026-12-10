@@ -80,21 +80,8 @@ const APP_CONFIG = {
     }
   ]
 
-  const ICONS = {
-    home: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-    earnit: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
-    spendit: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 8h15M16 11h5v6h-5a3 3 0 0 1 0-6Z"/>',
-    wishlist: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>',
-    planit: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-14 4h3m4 0h3m-10 3h3"/>',
-    saveit: '<path d="M12 3 3 7v3h18V7ZM5 10v8m7-8v8m7-8v8M3 21h18M2 18h20"/>',
-    ownit: '<path d="M3 3v18h18M7 15l5-5 4 3 5-7m-5 0h5v5"/>',
-    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
-    moon: '<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>',
-  }
-  function icon(name) {
-    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>'
-  }
+  const DESTINATION_ICONS = {home:'layout-dashboard',earnit:'banknote',spendit:'wallet',wishlist:'heart',planit:'calendar-days',saveit:'target',ownit:'chart-line'}
+  const icon = name => window.WorthItIcons.render(DESTINATION_ICONS[name] || name)
 
   function normalizeRootPath(value) {
     const root = String(value || "").trim()

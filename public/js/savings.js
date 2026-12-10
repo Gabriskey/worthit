@@ -507,7 +507,7 @@ renderSavingsSummary(goals)
 </div>
           </div>
 
-          <button class="wishlist-delete-btn" onclick="openSavingsDeleteModal(${worthItHandlerArg(goal.id)})">🗑</button>
+          <button class="wishlist-delete-btn" onclick="openSavingsDeleteModal(${worthItHandlerArg(goal.id)})" aria-label="Delete">${window.WorthItIcons.render("trash-2")}</button>
         </div>
 
         <div class="savings-progress-row">
