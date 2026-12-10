@@ -278,7 +278,7 @@ function spendingFixture() {
   }
   for (const [start, end] of [
     ["function getLinkedTransferFee(", "function loadUi("],
-    ["function accountBalance(", "document.querySelectorAll('[data-range]')"],
+    ["function accountBalance(", "const categoryPieRangeSelect"],
     ["function insertAdjustedBalance(", "function editAccount("],
     ["document.getElementById('accountForm').addEventListener('submit'", "accountType.addEventListener("],
     ["function parseSpendItNumber(", "function editRecord("]

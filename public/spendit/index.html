@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Wallet | WorthIt</title>
   <link rel="icon" type="image/png" href="/assets/worthit_favicon.png?v=20261210-branding-1">
-  <link rel="stylesheet" href="../css/spendit.css">
+  <link rel="stylesheet" href="../css/spendit.css?v=20261210-history-1">
 
 <link rel="stylesheet" href="../css/worthit-shell.css?v=20261210-icons-1">
 
+  <link rel="stylesheet" href="../css/spendit-history.css?v=20261210-history-3">
 </head>
 <body>
 <header
@@ -28,35 +29,7 @@
 
   <section id="dashboardPage" class="page active">
     <section class="dashboard-shell">
-      <section class="dashboard-status-bar card">
-        <div class="range-filter-row">
-          <button class="range-btn active" type="button" data-range="thisMonth">This Month</button>
-          <button class="range-btn" type="button" data-range="last3">Last 3 Months</button>
-          <button class="range-btn" type="button" data-range="last6">Last 6 Months</button>
-          <button class="range-btn" type="button" data-range="last12">Last 12 Months</button>
-          <button class="range-btn" type="button" data-range="all">All Time</button>
-          <button class="range-btn" type="button" data-range="custom">Custom Range</button>
-        </div>
-
-        <div class="custom-date-row">
-          <input id="dashboardStartDate" type="date" onchange="setDashboardRange('custom')">
-          <span>—</span>
-          <input id="dashboardEndDate" type="date" onchange="setDashboardRange('custom')">
-        </div>
-      </section>
-
       <section class="dashboard-main-grid">
-        <aside class="category-sidebar card">
-          <div class="toolbar">
-            <h2>Filter Categories</h2>
-            <button class="mini-icon-btn" type="button" onclick="toggleAllDashboardCategories()" aria-label="Select all"><span data-worthit-icon="check"></span></button>
-          </div>
-
-          <input id="dashboardCategorySearch" class="category-search-input" placeholder="Search categories..." oninput="renderDashboard()">
-
-          <div id="dashboardCategoryList" class="dashboard-category-list"></div>
-        </aside>
-
         <main class="dashboard-content">
           <section class="card accounts-overview-card">
             <div class="toolbar accounts-overview-toolbar">
@@ -69,17 +42,19 @@
             <div id="dashboardAccountsGrid" class="dashboard-accounts-grid"></div>
           </section>
 
+          <section id="walletTransactionHistory" class="wallet-history" aria-label="Transaction history"></section>
+
           <section class="dashboard-kpi-grid">
             <div class="stat dashboard-kpi-card">
               <div class="label">Savings Rate</div>
               <div class="value" id="kpiSavingsRate">0%</div>
-              <div class="dashboard-note" id="kpiSavingsHint">Based on selected range</div>
+              <div class="dashboard-note" id="kpiSavingsHint">Month to date</div>
             </div>
 
             <div class="stat dashboard-kpi-card">
               <div class="label">Avg. Daily Spend</div>
               <div class="value" id="kpiAvgDailySpend">₱0</div>
-              <div class="dashboard-note" id="kpiAvgDailyHint">Across selected days</div>
+              <div class="dashboard-note" id="kpiAvgDailyHint">Across this month to date</div>
             </div>
 
             <div class="stat dashboard-kpi-card">
@@ -452,13 +427,14 @@ id="quickOverlay" onclick="toggleQuick(false)"></div>
   </div>
 </div>
 
-<script src="../js/worthit-icons.js?v=20261210-icons-1"></script>
+<script src="../js/worthit-icons.js?v=20261210-history-1"></script>
 <script src="../js/worthit-modal.js?v=20261210-icons-1"></script>
 <script src="../js/networth-calculator.js?v=20261210-icons-1"></script>
 <script src="../js/networth-history.js?v=20261210-icons-1"></script>
 <script src="../js/spendit-categories.js?v=20261210-icons-1"></script>
 <script src="../js/worthit-calendar.js?v=20261210-icons-1"></script>
-<script src="../js/spendit-app.js?v=20261210-icons-1"></script>
+<script src="../js/spendit-history.js?v=20261210-history-2"></script>
+<script src="../js/spendit-app.js?v=20261210-history-1"></script>
 
 <script src="../js/worthit-shell.js?v=20261210-icons-1"></script>
 

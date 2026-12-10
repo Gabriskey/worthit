@@ -34,11 +34,8 @@ let selectedBankPresetName = '';
 let editingTransferId = null;
 let pendingDelete = null;
 
-let dashboardRange = 'thisMonth';
 let dashboardCashFlowMode = 'monthly';
 let dashboardSpendMode = 'weekly';
-let dashboardEnabledCategories = new Set(categories.map(c => c.name));
-let dashboardCollapsedCategories = new Set();
 let categoryPieRange = CATEGORY_PIE_RANGES.has(ui.categoryPieRange) ? ui.categoryPieRange : 'all';
 let categoryPieStartDate = String(ui.categoryPieStartDate || '');
 let categoryPieEndDate = String(ui.categoryPieEndDate || '');
@@ -46,6 +43,27 @@ let hoveredCategoryPieSliceIndex = -1;
 let cashFlowResizeFrame = 0;
 
 let enabledAccountIds = new Set(ui.enabledAccountIds || accounts.map(a => a.id));
+
+// History reads the existing cache/arrays only; it never saves or requests cloud data.
+const walletHistoryContainer = document.getElementById('walletTransactionHistory');
+const walletHistory = walletHistoryContainer ? window.WorthItSpendItHistory.create(walletHistoryContainer, {
+  categories,
+  money,
+  onEdit: (id,type) => type === 'transfer' ? editTransfer(id) : editRecord(id),
+  getData() {
+    let status = 'ready';
+    if (document.documentElement.classList.contains('worthit-cloud-is-loading') || typeof window.saveSpendItKeyToCloud !== 'function') status = 'loading';
+    if (document.querySelector('[data-worthit-cloud-loading].is-error')) status = 'unavailable';
+    try {
+      const accountCache = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || '[]');
+      const recordCache = JSON.parse(localStorage.getItem(RECORD_KEY) || '[]');
+      if (!Array.isArray(accountCache) || !Array.isArray(recordCache) ||
+          !accounts.every(a => a && typeof a === 'object') ||
+          !records.every(r => r && ['income','expense','transfer'].includes(r.type) && typeof r.amount === 'number' && Number.isFinite(r.amount))) status = 'unavailable';
+    } catch { status = 'unavailable'; }
+    return { accounts, records, status };
+  }
+}) : null;
 
 function accountIsEnabled(id){
   return enabledAccountIds.has(id);
@@ -262,9 +280,6 @@ function accountBalance(accountId){
   return balance;
 }
 
-document.querySelectorAll('[data-range]').forEach(btn => {
-  btn.addEventListener('click', () => setDashboardRange(btn.dataset.range));
-});
 
 const categoryPieRangeSelect = document.getElementById('categoryPieRangeSelect');
 const categoryPieStartDateInput = document.getElementById('categoryPieStartDate');
@@ -1105,27 +1120,10 @@ function startOfMonth(date){
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
+// Analytics retain their existing month-to-date scope, independent of history filters.
 function getDashboardDateRange(){
   const today = new Date();
-  let start = startOfMonth(today);
-  let end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-
-  if (dashboardRange === 'last3') start = new Date(today.getFullYear(), today.getMonth() - 2, 1);
-  if (dashboardRange === 'last6') start = new Date(today.getFullYear(), today.getMonth() - 5, 1);
-  if (dashboardRange === 'last12') start = new Date(today.getFullYear(), today.getMonth() - 11, 1);
-
-  if (dashboardRange === 'all') {
-    const dated = records.map(r => parseDateKey(r.date)).filter(Boolean).sort((a,b) => a - b);
-    start = dated[0] || start;
-    end = dated[dated.length - 1] || end;
-  }
-
-  if (dashboardRange === 'custom') {
-    start = parseDateKey(document.getElementById('dashboardStartDate')?.value) || start;
-    end = parseDateKey(document.getElementById('dashboardEndDate')?.value) || end;
-  }
-
-  return { start, end };
+  return { start: startOfMonth(today), end: new Date(today.getFullYear(), today.getMonth(), today.getDate()) };
 }
 
 function isWithinRange(record, range){
@@ -1139,9 +1137,7 @@ function getDashboardRecords(){
 
   return records.filter(r =>
     isWithinRange(r, range) &&
-    recordUsesEnabledAccount(r) &&
-    (r.type !== 'expense' || dashboardEnabledCategories.has(r.category || 'Others')) &&
-    (r.type !== 'income' || dashboardEnabledCategories.has('Income'))
+    recordUsesEnabledAccount(r)
   );
 }
 
@@ -1149,55 +1145,15 @@ function getDashboardExpenses(){
   return getDashboardRecords().filter(r => r.type === 'expense');
 }
 
-function setDashboardRange(range){
-  dashboardRange = range;
-
-  document.querySelectorAll('[data-range]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.range === dashboardRange);
-  });
-
-  renderDashboard();
-}
-
-function toggleAllDashboardCategories(){
-  if (dashboardEnabledCategories.size === categories.length) {
-    dashboardEnabledCategories = new Set();
-  } else {
-    dashboardEnabledCategories = new Set(categories.map(c => c.name));
-  }
-  renderDashboard();
-}
-
-function toggleDashboardCategory(name){
-  if (dashboardEnabledCategories.has(name)) {
-    dashboardEnabledCategories.delete(name);
-  } else {
-    dashboardEnabledCategories.add(name);
-  }
-  renderDashboard();
-}
-
-function toggleDashboardCategoryCollapse(name){
-  if (dashboardCollapsedCategories.has(name)) {
-    dashboardCollapsedCategories.delete(name);
-  } else {
-    dashboardCollapsedCategories.add(name);
-  }
-  renderDashboard();
-}
-
 function renderDashboard(){
   renderDashboardAccounts();
-  renderDashboardCategories();
+  walletHistory?.render();
   renderDashboardKpis();
   renderDashboardHeatmap();
   renderDashboardCashFlowChart();
   renderDashboardSpendChart();
   renderDashboardSpendingMixChart();
 
-  document.querySelectorAll('[data-range]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.range === dashboardRange);
-  });
 
   document.querySelectorAll('[data-cashflow-mode]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.cashflowMode === dashboardCashFlowMode);
@@ -1260,31 +1216,6 @@ if (!accounts.length) {
     <span class="add-account-plus">${window.WorthItIcons.render("plus")}</span>
   </button>
 `;
-}
-
-function renderDashboardCategories(){
-  const wrap = document.getElementById('dashboardCategoryList');
-  if (!wrap) return;
-
-  const search = (document.getElementById('dashboardCategorySearch')?.value || '').toLowerCase().trim();
-
-  const filtered = categories.filter(cat => {
-    const haystack = `${cat.name} ${cat.subs.join(' ')}`.toLowerCase();
-    return !search || haystack.includes(search);
-  });
-
-  wrap.innerHTML = filtered.map(cat => {
-    const enabled = dashboardEnabledCategories.has(cat.name);
-return `
-  <div class="dashboard-category-item">
-    <button class="dashboard-category-main" type="button" onclick="toggleDashboardCategory('${escapeAttr(cat.name)}')">
-      <span class="dashboard-category-check ${enabled ? '' : 'off'}">${window.WorthItIcons.render("check")}</span>
-      <span class="dashboard-category-name">${escapeHtml(cat.name)}</span>
-      <span>${window.renderWorthItCategoryIcon(cat.name,false)}</span>
-    </button>
-  </div>
-`;
-  }).join('');
 }
 
 function renderDashboardKpis(){
@@ -2013,7 +1944,6 @@ function drawStackedSpendChart(ctx, width, height, data){
     let y = bottom;
 
     Object.entries(d.categories).forEach(([categoryName, amount]) => {
-      if (!dashboardEnabledCategories.has(categoryName)) return;
 
       const cat = categories.find(c => c.name === categoryName) || categories[categories.length - 1];
       const h = (amount / max) * (bottom - top);
