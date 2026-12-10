@@ -11,7 +11,8 @@
     if(preset==='year'){start=new Date(y,0,1);end=new Date(y,11,31)}
     return {start:dateKey(start),end:dateKey(end)}
   }
-  function query(records,accounts,state={},now=new Date(),windowSize=10){
+  function query(records,accounts,state={},now=new Date(),windowSize=10,pageSize=10){
+    pageSize=Number.isInteger(pageSize)&&pageSize>0?pageSize:10
     const names=new Map(accounts.map(account=>[account.id,String(account.name||'')]))
     const search=String(state.search||'').trim().toLowerCase(),range=dateRange(state.date||'month',now)
     const filtered=records.map((record,index)=>({record,index})).filter(({record:r})=>{
@@ -26,34 +27,34 @@
     const all=filtered.map(item=>item.record)
     const income=all.filter(r=>r.type==='income').reduce((sum,r)=>sum+Number(r.amount),0)
     const expenses=all.filter(r=>r.type==='expense').reduce((sum,r)=>sum+Number(r.amount),0)
-    const totalPages=Math.ceil(all.length/10),page=Math.max(1,Math.min(Math.trunc(Number(state.page))||1,totalPages||1))
+    const totalPages=Math.ceil(all.length/pageSize),page=Math.max(1,Math.min(Math.trunc(Number(state.page))||1,totalPages||1))
     const size=Math.max(1,Math.min(10,windowSize)),firstPage=Math.max(1,Math.min(page-Math.floor(size/2),totalPages-size+1))
     const pages=Array.from({length:Math.min(totalPages,size)},(_,i)=>firstPage+i)
-    const offset=(page-1)*10,visible=all.slice(offset,offset+10),groups=[]
+    const offset=(page-1)*pageSize,visible=all.slice(offset,offset+pageSize),groups=[]
     for(const record of visible){let group=groups.at(-1);if(!group||group.date!==record.date){group={date:record.date,records:[]};groups.push(group)}group.records.push(record)}
     return {income,expenses,net:income-expenses,total:all.length,page,totalPages,pages,groups,visible,start:visible.length?offset+1:0,end:offset+visible.length,undated:records.filter(r=>!validDate(r.date)).length}
   }
   function create(container,options){
-    const doc=container.ownerDocument,state={search:'',account:'',type:'',category:null,date:'month',page:1};let accounts=[],records=[]
+    const doc=container.ownerDocument,scoped=!!options.accountScoped;let accountId=null;const state={search:'',account:'',type:'',category:null,date:'month',page:1};let accounts=[],records=[]
     const icons=window.WorthItIcons
     function element(tag,className,text){const node=doc.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node}
     function icon(key){const span=element('span');span.innerHTML=icons.render(key,18);return span}
     function button(label,key,callback){const node=element('button','history-icon-button');node.type='button';node.setAttribute('aria-label',label);node.title=label;node.append(icon(key));node.addEventListener('click',callback);return node}
     const heading=element('div','history-heading'),title=element('h2','','TRANSACTION HISTORY')
-    const filters=element('div','history-filters');filters.id='walletHistoryFilters'
+    const filters=element('div','history-filters');filters.id=container.id+'Filters'
     const toggle=button('Toggle transaction filters','filter',()=>{filters.hidden=!filters.hidden;toggle.setAttribute('aria-expanded',String(!filters.hidden))});toggle.setAttribute('aria-controls',filters.id);toggle.setAttribute('aria-expanded','true');heading.append(title,toggle)
     const searchRow=element('div','history-search'),search=element('input');search.type='search';search.placeholder='Search transactions...';search.setAttribute('aria-label','Search transactions');
     const clearSearch=button('Clear search','x',()=>{search.value='';state.search='';state.page=1;render()});clearSearch.hidden=true
     searchRow.append(icon('search'),search,clearSearch)
     search.addEventListener('input',()=>{state.search=search.value;state.page=1;render()})
     function select(label){const node=element('select');node.setAttribute('aria-label',label);filters.append(node);return node}
-    const accountSelect=select('History account'),typeSelect=select('History transaction type'),categorySelect=select('History category'),dateSelect=select('History date range')
+    const accountSelect=scoped?null:select('History account'),typeSelect=select('History transaction type'),categorySelect=select('History category'),dateSelect=select('History date range')
     function option(value,label){const node=element('option','',label);node.value=value;return node}
     typeSelect.append(...[['','All types'],['expense','Expenses'],['income','Income'],['transfer','Transfers']].map(([value,label])=>option(value,label)))
     dateSelect.append(...dateOptions.map(([value,label])=>option(value,label)));dateSelect.value='month'
     categorySelect.append(option('','All categories'))
     for(const category of options.categories){const group=element('optgroup');group.label=category.name;group.append(option(JSON.stringify([category.name,null]),category.name));for(const sub of category.subs)group.append(option(JSON.stringify([category.name,sub]),sub));categorySelect.append(group)}
-    accountSelect.addEventListener('change',()=>{const selected=accounts[accountSelect.selectedIndex-1];state.account=selected?selected.id:'';state.page=1;render()})
+    accountSelect?.addEventListener('change',()=>{const selected=accounts[accountSelect.selectedIndex-1];state.account=selected?selected.id:'';state.page=1;render()})
     typeSelect.addEventListener('change',()=>{state.type=typeSelect.value;state.page=1;render()})
     categorySelect.addEventListener('change',()=>{state.category=categorySelect.value?JSON.parse(categorySelect.value):null;state.page=1;render()})
     dateSelect.addEventListener('change',()=>{state.date=dateSelect.value;state.page=1;render()})
@@ -66,15 +67,16 @@
     const small=matchMedia('(max-width: 600px)');small.addEventListener('change',()=>render())
     function render(){
       const source=options.getData();accounts=Array.isArray(source.accounts)?source.accounts.filter(account=>account&&typeof account==='object'):[];records=Array.isArray(source.records)?source.records:[]
-      accountSelect.replaceChildren(option('','All accounts'),...accounts.map((a,i)=>option(String(i),a.name||'Account name unavailable')))
-      const selected=accounts.findIndex(a=>a.id===state.account);if(selected<0)state.account='';accountSelect.selectedIndex=selected+1
-      clearSearch.hidden=!state.search;const changed=!!(state.search||state.account||state.type||state.category||state.date!=='month');clearFilters.hidden=!changed
+      if(scoped){records=accounts.some(a=>a.id===accountId)?records.filter(r=>[r.accountId,r.fromId,r.toId].includes(accountId)):[];state.account=accountId}
+      else {accountSelect.replaceChildren(option('','All accounts'),...accounts.map((a,i)=>option(String(i),a.name||'Account name unavailable')))
+      const selected=accounts.findIndex(a=>a.id===state.account);if(selected<0)state.account='';accountSelect.selectedIndex=selected+1}
+      clearSearch.hidden=!state.search;const changed=!!(state.search||(!scoped&&state.account)||state.type||state.category||state.date!=='month');clearFilters.hidden=!changed
       list.replaceChildren();pagination.replaceChildren()
       if(source.status!=='ready'){
         totals.forEach(value=>{value.textContent='\u2014';value.className=''})
         status.textContent=source.status==='loading'?'Loading transaction history...':'Transaction history is unavailable until Wallet data loads successfully.';count.textContent='';return
       }
-      const result=query(records,accounts,state,new Date(),small.matches?3:10);state.page=result.page
+      const result=query(records,accounts,state,new Date(),small.matches?3:10,options.pageSize);state.page=result.page
       totals[0].textContent=options.money(result.income);totals[0].className='history-income'
       totals[1].textContent=options.money(result.expenses);totals[1].className='history-expense'
       totals[2].textContent=(result.net>=0?'+':'')+options.money(result.net);totals[2].className=result.net>=0?'history-transfer':'history-expense'
@@ -85,11 +87,11 @@
           if(record.type==='transfer'){glyph.append(icon('arrows-left-right'));glyph.classList.add('history-transfer-icon')}
           else {const category=options.categories.find(c=>c.name===record.category)||options.categories.at(-1);glyph.style.background=category.color;glyph.innerHTML=window.renderWorthItCategoryIcon(record.category)}
           const transferNames=(names.get(record.fromId)||'Account unavailable')+' \u2192 '+(names.get(record.toId)||'Account unavailable')
-          const name=element('div','history-record-name',record.description||record.name||(record.type==='transfer'?transferNames:record.category||'Transaction'));name.title=name.textContent
-          const meta=element('div','history-record-meta',record.type==='transfer'?(record.description?transferNames+' \u00b7 ':'')+'Transfer between accounts':(record.subcategory||record.category||'Category unavailable')+' \u00b7 '+(names.get(record.accountId)||'Account unavailable'))
+          const name=element('div','history-record-name',record.type==='transfer'&&scoped?transferNames:record.description||record.name||(record.type==='transfer'?transferNames:record.category||'Transaction'));name.title=name.textContent
+          const meta=element('div','history-record-meta',record.type==='transfer'?(scoped?(record.fromId===accountId?'Transfer sent':'Transfer received'):(record.description?transferNames+' \u00b7 ':'')+'Transfer between accounts'):(record.subcategory||record.category||'Category unavailable')+(scoped?'':' \u00b7 '+(names.get(record.accountId)||'Account unavailable')))
           if(record.time)meta.append(doc.createTextNode(' \u00b7 '+record.time));details.append(name,meta)
           const value=Number(record.amount),signed=record.type==='expense'?-value:value
-          amount.textContent=record.type==='transfer'?options.money(value):(signed>0?'+':'')+options.money(signed)
+          amount.textContent=record.type==='transfer'?(scoped?(record.fromId===accountId?'-':'+'):'')+options.money(value):(signed>0?'+':'')+options.money(signed)
           const edit=button('Edit transaction','pencil',()=>options.onEdit(record.id,record.type));edit.dataset.recordId=String(record.id)
           row.append(glyph,details,amount,edit);list.append(row)
         }
@@ -104,10 +106,12 @@
     }
     // Read the same loading/error indicators as the existing app shell, without changing sync.
     new MutationObserver(()=>render()).observe(doc.documentElement,{attributes:true,attributeFilter:['class']})
+    const observedScreens=new WeakSet()
     const errorScreen=()=>doc.querySelector('[data-worthit-cloud-loading]')
-    const observer=new MutationObserver(mutations=>{if(mutations.some(m=>m.type==='attributes'||[...m.addedNodes].some(n=>n.nodeType===1&&n.hasAttribute('data-worthit-cloud-loading')))){const screen=errorScreen();if(screen&&!screen.dataset.historyObserved){screen.dataset.historyObserved='';observer.observe(screen,{attributes:true,attributeFilter:['class']})}render()}})
+    const observer=new MutationObserver(mutations=>{if(mutations.some(m=>m.type==='attributes'||[...m.addedNodes].some(n=>n.nodeType===1&&n.hasAttribute('data-worthit-cloud-loading')))){const screen=errorScreen();if(screen&&!observedScreens.has(screen)){observedScreens.add(screen);observer.observe(screen,{attributes:true,attributeFilter:['class']})}render()}})
     observer.observe(doc.body,{childList:true})
-    return {render}
+    function setAccount(id){if(accountId!==id){accountId=id;Object.assign(state,{search:'',type:'',category:null,date:'month',page:1});search.value='';typeSelect.value='';categorySelect.value='';dateSelect.value='month'}render()}
+    return {render,setAccount}
   }
   return {dateOptions,dateKey,validDate,dateRange,query,create}
 })

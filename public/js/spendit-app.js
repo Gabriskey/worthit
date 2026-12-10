@@ -46,24 +46,31 @@ let enabledAccountIds = new Set(ui.enabledAccountIds || accounts.map(a => a.id))
 
 // History reads the existing cache/arrays only; it never saves or requests cloud data.
 const walletHistoryContainer = document.getElementById('walletTransactionHistory');
-const walletHistory = walletHistoryContainer ? window.WorthItSpendItHistory.create(walletHistoryContainer, {
+const walletHistoryOptions = {
   categories,
   money,
   onEdit: (id,type) => type === 'transfer' ? editTransfer(id) : editRecord(id),
-  getData() {
-    let status = 'ready';
-    if (document.documentElement.classList.contains('worthit-cloud-is-loading') || typeof window.saveSpendItKeyToCloud !== 'function') status = 'loading';
-    if (document.querySelector('[data-worthit-cloud-loading].is-error')) status = 'unavailable';
-    try {
-      const accountCache = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || '[]');
-      const recordCache = JSON.parse(localStorage.getItem(RECORD_KEY) || '[]');
-      if (!Array.isArray(accountCache) || !Array.isArray(recordCache) ||
-          !accounts.every(a => a && typeof a === 'object') ||
-          !records.every(r => r && ['income','expense','transfer'].includes(r.type) && typeof r.amount === 'number' && Number.isFinite(r.amount))) status = 'unavailable';
-    } catch { status = 'unavailable'; }
-    return { accounts, records, status };
-  }
+  getData: getWalletHistoryData
+};
+const walletHistory = walletHistoryContainer ? window.WorthItSpendItHistory.create(walletHistoryContainer, walletHistoryOptions) : null;
+const accountHistoryContainer = document.getElementById('accountTransactionHistory');
+const accountHistory = accountHistoryContainer ? window.WorthItSpendItHistory.create(accountHistoryContainer, {
+  ...walletHistoryOptions, accountScoped: true, pageSize: 25
 }) : null;
+
+function getWalletHistoryData(){
+  let status = 'ready';
+  if (document.documentElement.classList.contains('worthit-cloud-is-loading') || typeof window.saveSpendItKeyToCloud !== 'function') status = 'loading';
+  if (document.querySelector('[data-worthit-cloud-loading].is-error')) status = 'unavailable';
+  try {
+    const accountCache = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || '[]');
+    const recordCache = JSON.parse(localStorage.getItem(RECORD_KEY) || '[]');
+    if (!Array.isArray(accountCache) || !Array.isArray(recordCache) ||
+        !accounts.every(a => a && typeof a === 'object') ||
+        !records.every(r => r && ['income','expense','transfer'].includes(r.type) && typeof r.amount === 'number' && Number.isFinite(r.amount))) status = 'unavailable';
+  } catch { status = 'unavailable'; }
+  return { accounts, records, status };
+}
 
 function accountIsEnabled(id){
   return enabledAccountIds.has(id);
@@ -644,69 +651,21 @@ function renderRecords(){
 
 function renderAccountDetail(){
   const selected = accounts.find(a => a.id === selectedAccountId);
-  if (!selected) return;
-
-  const accountRecords = records.filter(r =>
-    r.accountId === selectedAccountId ||
-    r.fromId === selectedAccountId ||
-    r.toId === selectedAccountId
-  );
-
-  document.getElementById('accountDetailTitle').innerHTML =
-  `<span class="account-dot" style="background:${safeSpendItAccountColor(selected.color)}"></span>${escapeHtml(selected.name)}`;
-  document.getElementById('accountDetailRecordsTitle').innerHTML = window.WorthItIcons.render("clipboard-list") + ` ${escapeHtml(selected.name)} Records`;
+  const overview = document.getElementById('accountOverview');
+  overview.hidden = !selected;
+  if (!selected) { accountHistory?.setAccount(null); return; }
+  const color = accountColor(selected);
+  overview.style.backgroundColor = color;
+  const foreground = accountOptionTextColor(color);
+  overview.style.color = foreground;
+  overview.style.setProperty('--account-background', color);
+  overview.style.setProperty('--account-foreground', foreground);
+  document.getElementById('accountDetailTitle').textContent = selected.name;
+  document.getElementById('accountDetailType').textContent = formatAccountType(selected.type);
   document.getElementById('detailBalance').textContent = money(accountBalance(selected.id));
-  document.getElementById('detailRecords').textContent = accountRecords.length;
-
-  const filter = document.getElementById('detailRecordFilter').value;
-
-  let list = [...accountRecords];
-
-  if (filter !== 'all') {
-    list = list.filter(r => r.type === filter);
-  }
-
-  list.sort(sortNewestFirst);
-
-  if (!list.length) {
-    document.getElementById('accountDetailRecordsList').innerHTML =
-      '<div class="empty">No records for this account yet.</div>';
-    return;
-  }
-
-  document.getElementById('accountDetailRecordsList').innerHTML = list.map(r => {
-    const cat = categories.find(c => c.name === r.category) || categories[categories.length - 1];
-
-    let title = r.description || r.category || 'Record';
-    let meta = `${formatDisplayDate(r.date)} ${r.time || ''}`;
-    let amountClass = r.type;
-    let sign = r.type === 'income' ? '+' : '-';
-
-    if (r.type === 'transfer') {
-      const from = accounts.find(a => a.id === r.fromId)?.name || 'Account';
-      const to = accounts.find(a => a.id === r.toId)?.name || 'Account';
-
-      title = r.description || `Transfer: ${from} → ${to}`;
-      meta = `${from} → ${to} · ${formatDisplayDate(r.date)} ${r.time || ''}`;
-      amountClass = r.fromId === selectedAccountId ? 'expense' : 'income';
-      sign = r.fromId === selectedAccountId ? '-' : '+';
-    }
-
-    return `<div class="record-row">
-      <div class="record-icon" style="background:${cat.color}">${window.renderWorthItCategoryIcon(cat.name)}</div>
-      <div>
-        <div class="record-title">${escapeHtml(title)}</div>
-        <div class="record-meta">${escapeHtml(r.subcategory || r.category || 'Transfer')} · ${escapeHtml(meta)}</div>
-      </div>
-      <div>
-  <div class="record-amount ${escapeHtml(amountClass)}">${sign}${money(r.amount)}</div>
-<div class="record-actions">
-  <button class="record-edit-btn" type="button" onclick="${r.type === 'transfer' ? `editTransfer(${spendItHandlerArg(r.id)})` : `editRecord(${spendItHandlerArg(r.id)})`}" title="Edit">${window.WorthItIcons.render("pencil")}</button>
-  <button class="record-delete-btn" type="button" onclick="deleteRecord(${spendItHandlerArg(r.id)})" title="Delete">${window.WorthItIcons.render("trash-2")}</button>
-</div>
-</div>
-    </div>`;
-  }).join('');
+  const count = records.filter(r => [r.accountId,r.fromId,r.toId].includes(selected.id)).length;
+  document.getElementById('detailRecords').textContent = count + (count === 1 ? ' transaction' : ' transactions');
+  accountHistory?.setAccount(selected.id);
 }
 
 function renderCharts(){
@@ -2548,6 +2507,7 @@ function toggleQuick(force){
 }
 function openRecordModal(){
   editingRecordId = null;
+  populateAccountSelects();
   toggleQuick(false);
   resetAmountCalculator();
   setRecordType('expense');

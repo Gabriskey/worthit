@@ -9,7 +9,7 @@
 
 <link rel="stylesheet" href="../css/worthit-shell.css?v=20261210-icons-1">
 
-  <link rel="stylesheet" href="../css/spendit-history.css?v=20261210-history-3">
+  <link rel="stylesheet" href="../css/spendit-history.css?v=20261210-account-history-1">
 </head>
 <body>
 <header
@@ -185,41 +185,28 @@
   </section>
 
 <section id="accountDetailPage" class="page">
-  <section class="card">
-<div class="toolbar account-detail-toolbar">
-  <button class="btn" type="button" onclick="backToAccounts()"><span data-worthit-icon="arrow-left"></span> Back</button>
-</div>
-
-<div class="toolbar">
-  <div id="accountDetailTitle" class="account-detail-banner">Account</div>
-<button class="btn edit-account-btn" type="button" onclick="editAccount(selectedAccountId)" aria-label="Edit account">
-  <span data-worthit-icon="pencil"></span>
-</button>
-</div>
-
-    <section class="stats account-detail-stats">
-      <div class="stat balance-stat">
-        <div class="stat-label-row">
-          <div class="label">Balance</div>
-          <button class="balance-edit-btn" type="button" onclick="openBalanceChoiceModal()" title="Adjust balance"><span data-worthit-icon="pencil"></span></button>
+  <div class="account-detail-layout">
+    <button class="account-back" type="button" onclick="backToAccounts()"><span data-worthit-icon="arrow-left"></span> Back to Wallet</button>
+    <section id="accountOverview" class="account-overview" aria-label="Account overview">
+      <div class="account-overview-top">
+        <div class="account-overview-identity">
+          <span data-worthit-icon="wallet"></span>
+          <div><h2 id="accountDetailTitle">Account</h2><div id="accountDetailType"></div></div>
         </div>
-        <div class="value" id="detailBalance">₱0</div>
+        <button class="account-overview-icon" type="button" onclick="editAccount(selectedAccountId)" aria-label="Edit account"><span data-worthit-icon="pencil"></span></button>
       </div>
-      <div class="stat"><div class="label">Records</div><div class="value" id="detailRecords">0</div></div>
+      <div class="account-overview-balance-label">Current balance</div>
+      <div class="account-overview-balance">
+        <strong id="detailBalance">&#8369;0</strong>
+        <button class="account-overview-icon" type="button" onclick="openBalanceChoiceModal()" aria-label="Adjust balance" title="Adjust balance"><span data-worthit-icon="pencil"></span></button>
+      </div>
+      <div class="account-overview-bottom">
+        <span id="detailRecords">0 transactions</span>
+        <button class="account-add-entry" type="button" onclick="openRecordModal()"><span data-worthit-icon="plus"></span> Add Entry</button>
+      </div>
     </section>
-
-    <div class="toolbar">
-      <h2 id="accountDetailRecordsTitle"><span data-worthit-icon="clipboard-list"></span> Records</h2>
-      <select id="detailRecordFilter" style="width:auto; min-width:150px;" onchange="render()">
-        <option value="all">All records</option>
-        <option value="income">Income only</option>
-        <option value="expense">Expenses only</option>
-        <option value="transfer">Transfers only</option>
-      </select>
-    </div>
-
-    <div id="accountDetailRecordsList" class="record-list"></div>
-  </section>
+    <section id="accountTransactionHistory" class="wallet-history account-history" aria-label="Account transaction history"></section>
+  </div>
 </section>
 
 </div>
@@ -433,8 +420,8 @@ id="quickOverlay" onclick="toggleQuick(false)"></div>
 <script src="../js/networth-history.js?v=20261210-icons-1"></script>
 <script src="../js/spendit-categories.js?v=20261210-icons-1"></script>
 <script src="../js/worthit-calendar.js?v=20261210-icons-1"></script>
-<script src="../js/spendit-history.js?v=20261210-history-2"></script>
-<script src="../js/spendit-app.js?v=20261210-history-1"></script>
+<script src="../js/spendit-history.js?v=20261210-account-history-1"></script>
+<script src="../js/spendit-app.js?v=20261210-account-history-1"></script>
 
 <script src="../js/worthit-shell.js?v=20261210-icons-1"></script>
 

@@ -41,7 +41,7 @@ function fixture(globals = {}) {
   const forbidden = () => assert.fail("Unexpected storage, network, or persistence access")
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
-      innerHTML: "", textContent: "", value: "", style: {}, dataset: {},
+      innerHTML: "", textContent: "", value: "", style: { setProperty(key, value) { this[key] = value } }, dataset: {},
       classList: { toggle() {}, remove() {} },
       querySelector() { return null }, querySelectorAll() { return [] }
     })
@@ -271,7 +271,7 @@ function spendingFixture(id) {
   const f = fixture({
     accounts, records, selectedAccountId: id, categories: [{ name: "Other", color: "#123456", icon: "*" }],
     accountBalance: () => 0.75, accountIsEnabled: () => true, getAccountPreset: () => null,
-    renderTransferAccountPickers() {}
+    renderTransferAccountPickers() {}, accountHistory: { setAccount(accountId) { this.lastAccountId = accountId } }
   })
   // Deliberately provide no shared helpers: Wallet must work independently.
   delete f.context.escapeWorthItHtml
@@ -281,7 +281,6 @@ function spendingFixture(id) {
     "sortNewestFirst", "renderRecords", "renderAccountDetail", "renderDashboardAccounts",
     "renderAccountPicker", "populateAccountSelects")
   f.element("recordFilter").value = "all"
-  f.element("detailRecordFilter").value = "all"
   return { ...f, accounts, records }
 }
 
@@ -294,10 +293,12 @@ test("Wallet nested record/transfer edit, delete, account click and keyboard han
       records[0].fromId = id
       context.renderRecords()
       context.renderAccountDetail()
-      for (const key of ["recordsList", "accountDetailRecordsList"]) {
+      for (const key of ["recordsList"]) {
         exerciseHandlers(context, element(key).innerHTML, [type === "transfer" ? "editTransfer" : "editRecord", "deleteRecord"], id)
       }
     }
+    assert.equal(context.accountHistory.lastAccountId, id)
+    assert.equal(element("accountDetailType").textContent, metadata)
     context.renderDashboardAccounts()
     exerciseHandlers(context, element("dashboardAccountsGrid").innerHTML, ["openAccountPage", "toggleAccountForReports"], id)
     assert.ok(element("dashboardAccountsGrid").innerHTML.includes('style="background:#24e384"'))
