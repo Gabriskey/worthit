@@ -16,7 +16,7 @@ const records=[
 ]
 const query=(state={})=>history.query(records,accounts,state,now)
 test('date presets use inclusive local calendar boundaries and exact approved order',()=>{
- assert.deepEqual(history.dateOptions.map(([key])=>key),['today','week','month','lastMonth','last2','last6','year'])
+ assert.deepEqual(history.dateOptions.map(([key])=>key),['today','week','month','lastMonth','last2','last6','year','all'])
  for(const [key,start,end]of [['today','2026-12-10','2026-12-10'],['week','2026-12-07','2026-12-13'],['month','2026-12-01','2026-12-31'],['lastMonth','2026-11-01','2026-11-30'],['last2','2026-10-01','2026-11-30'],['last6','2026-06-01','2026-11-30'],['year','2026-01-01','2026-12-31']])assert.deepEqual(history.dateRange(key,now),{start,end})
 })
 test('date ranges cross December/January, week boundaries and leap February correctly',()=>{
@@ -91,4 +91,18 @@ test('65 matching records display the requested 10-row ranges and unchanged full
   assert.equal(result.start,start);assert.equal(result.end,end);assert.equal(result.total,65);assert.equal(result.totalPages,7)
   assert.equal(result.visible.length,end-start+1);assert.equal(result.income,65);assert.equal(result.expenses,0);assert.equal(result.net,65)
  }
+})
+
+test('All Time includes historical/future and undated records without inventing or changing dates',()=>{
+ assert.equal(history.dateRange('all',now),null)
+ const before=JSON.stringify(records),result=query({date:'all'})
+ assert.equal(result.total,9);assert.equal(result.income,10050);assert.equal(result.expenses,2046);assert.equal(result.net,8004)
+ assert.equal(result.visible[0].id,'future');assert.equal(result.groups.at(-1).date,null)
+ assert.deepEqual(result.groups.at(-1).records.map(r=>r.id).sort(),['bad-date','undated'])
+ assert.equal(query({date:'all',account:'cash',type:'expense'}).expenses,2037)
+ assert.deepEqual(query({date:'all',account:'cash',search:'groceries',category:['Food & Drinks',null]}).visible.map(r=>r.id),['expense'])
+ assert.equal(JSON.stringify(records),before)
+ const unusual=[{id:'null',type:'expense',amount:1,date:null},{id:'numeric',type:'expense',amount:2,date:123}]
+ assert.equal(history.query(unusual,[],{date:'all'},now).groups[0].date,null)
+ assert.equal(history.query(unusual,[],{date:'month'},now).total,0)
 })

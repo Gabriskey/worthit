@@ -61,3 +61,27 @@ test('account edits/reassignment and last-page deletion refresh summaries and cl
  f.source.records.pop();account.api.render();assert.equal(f.select(account.root,'History page 2').attrs['aria-current'],'page');assert.equal(f.find(account.root,'history-row').length,25)
  f.source.records[0].accountId='b';f.source.records[1].amount=12;account.api.render();assert.equal(f.find(account.root,'history-count')[0].textContent,'Showing 26\u201349 of 49 records');assert.equal(f.find(account.root,'history-summary')[0].children[1].textContent,'36')
 })
+
+test('All Time in both components keeps filters, resets page and includes undated rows at their existing page size',()=>{
+ const f=fixture(),global=f.create(false),account=f.create(true)
+ f.source.records=[...structuredClone(data),{id:'old',type:'income',amount:2,accountId:'a',category:'Income',date:'2020-01-01',description:'Record old'},{id:'invalid',type:'income',amount:3,accountId:'a',category:'Income',date:'2026-02-31',description:'Record invalid'},{id:'undated',type:'income',amount:4,accountId:'a',category:'Income',description:'Record undated'},{id:'outside',type:'income',amount:100,accountId:'b',date:'2010-01-01'}]
+ for(const [view,size]of [[global,10],[account,25]]){
+  if(view===account)view.api.setAccount('a');else view.api.render()
+  const date=f.select(view.root,'History date range');assert.equal(date.value,'month');assert.equal(date.children.at(-1).textContent,'All Time')
+  const search=f.select(view.root,'Search transactions');search.value='Record';search.handlers.input();f.select(view.root,'History page 2').handlers.click()
+  date.value='all';date.handlers.change();assert.equal(search.value,'Record');assert.equal(f.select(view.root,'History page 1').attrs['aria-current'],'page');assert.equal(f.find(view.root,'history-row').length,size)
+  assert.equal(f.find(view.root,'history-count')[0].textContent,`Showing 1\u2013${size} of 68 records`)
+  assert.equal(f.find(view.root,'history-summary')[0].children[1].textContent,'41')
+  f.select(view.root,'History page '+Math.ceil(68/size)).handlers.click();assert.ok(f.find(view.root,'history-date').some(n=>n.textContent==='Undated / invalid date'))
+  assert.ok(f.find(view.root,'history-row').some(r=>r.children[3].dataset.recordId==='undated'))
+ }
+})
+
+test('Wallet floating add toggles only with Wallet navigation and closes its menu inside an account',()=>{
+ const source=fs.readFileSync('public/js/spendit-app.js','utf8'),nodes=new Map(),menus=[],pages=[{id:'dashboardPage'},{id:'accountDetailPage'}]
+ const context=vm.createContext({accounts:[{id:'a'}],document:{getElementById(id){if(!nodes.has(id))nodes.set(id,{style:{}});return nodes.get(id)},querySelectorAll:()=>pages.map(p=>({...p,classList:{toggle(){}}}))},saveUi(){},toggleQuick:force=>menus.push(force)})
+ vm.runInContext(source.slice(source.indexOf('function setPage('),source.indexOf('\nfunction render(){')),context)
+ context.setPage('dashboardPage');assert.equal(nodes.get('quickAddBtn').style.display,'grid')
+ context.setPage('accountDetailPage');assert.equal(nodes.get('quickAddBtn').style.display,'none');assert.deepEqual(menus,[false])
+ context.setPage('dashboardPage');assert.equal(nodes.get('quickAddBtn').style.display,'grid')
+})

@@ -1,9 +1,10 @@
 /* Read-only Wallet history queries. No storage, Firebase, or balance mutations. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.WorthItSpendItHistory=api})(typeof window!=='undefined'?window:globalThis,function(){
-  const dateOptions=Object.freeze([['today','Today'],['week','This Week'],['month','This Month'],['lastMonth','Last Month'],['last2','Last 2 Months'],['last6','Last 6 Months'],['year','This Year']])
+  const dateOptions=Object.freeze([['today','Today'],['week','This Week'],['month','This Month'],['lastMonth','Last Month'],['last2','Last 2 Months'],['last6','Last 6 Months'],['year','This Year'],['all','All Time']])
   function dateKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
   function validDate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const [y,m,d]=value.split('-').map(Number);const date=new Date(y,m-1,d);return dateKey(date)===value}
   function dateRange(preset='month',now=new Date()){
+    if(preset==='all')return null
     const y=now.getFullYear(),m=now.getMonth(),d=now.getDate();let start=new Date(y,m,1),end=new Date(y,m+1,0)
     if(preset==='today')start=end=new Date(y,m,d)
     if(preset==='week'){start=new Date(y,m,d-((now.getDay()+6)%7));end=new Date(start);end.setDate(start.getDate()+6)}
@@ -15,15 +16,15 @@
     pageSize=Number.isInteger(pageSize)&&pageSize>0?pageSize:10
     const names=new Map(accounts.map(account=>[account.id,String(account.name||'')]))
     const search=String(state.search||'').trim().toLowerCase(),range=dateRange(state.date||'month',now)
-    const filtered=records.map((record,index)=>({record,index})).filter(({record:r})=>{
-      if(!validDate(r.date)||r.date<range.start||r.date>range.end)return false
+    const filtered=records.map((record,index)=>({record,index,date:validDate(record.date)?record.date:''})).filter(({record:r})=>{
+      if(range&&(!validDate(r.date)||r.date<range.start||r.date>range.end))return false
       if(state.account&&![r.accountId,r.fromId,r.toId].includes(state.account))return false
       if(state.type&&r.type!==state.type)return false
       if(state.category&&(r.category!==state.category[0]||(state.category[1]!==null&&(r.subcategory||'')!==state.category[1])))return false
       if(!search)return true
       return [r.description,r.name,r.notes,r.category,r.subcategory,names.get(r.accountId),names.get(r.fromId),names.get(r.toId)].some(value=>String(value??'').toLowerCase().includes(search))
     })
-    filtered.sort((a,b)=>b.record.date.localeCompare(a.record.date)||String(b.record.time||'').localeCompare(String(a.record.time||''))||(Number(b.record.createdAt)||0)-(Number(a.record.createdAt)||0)||String(a.record.id).localeCompare(String(b.record.id))||a.index-b.index)
+    filtered.sort((a,b)=>b.date.localeCompare(a.date)||String(b.record.time||'').localeCompare(String(a.record.time||''))||(Number(b.record.createdAt)||0)-(Number(a.record.createdAt)||0)||String(a.record.id).localeCompare(String(b.record.id))||a.index-b.index)
     const all=filtered.map(item=>item.record)
     const income=all.filter(r=>r.type==='income').reduce((sum,r)=>sum+Number(r.amount),0)
     const expenses=all.filter(r=>r.type==='expense').reduce((sum,r)=>sum+Number(r.amount),0)
@@ -31,7 +32,7 @@
     const size=Math.max(1,Math.min(10,windowSize)),firstPage=Math.max(1,Math.min(page-Math.floor(size/2),totalPages-size+1))
     const pages=Array.from({length:Math.min(totalPages,size)},(_,i)=>firstPage+i)
     const offset=(page-1)*pageSize,visible=all.slice(offset,offset+pageSize),groups=[]
-    for(const record of visible){let group=groups.at(-1);if(!group||group.date!==record.date){group={date:record.date,records:[]};groups.push(group)}group.records.push(record)}
+    for(const record of visible){const date=validDate(record.date)?record.date:null;let group=groups.at(-1);if(!group||group.date!==date){group={date,records:[]};groups.push(group)}group.records.push(record)}
     return {income,expenses,net:income-expenses,total:all.length,page,totalPages,pages,groups,visible,start:visible.length?offset+1:0,end:offset+visible.length,undated:records.filter(r=>!validDate(r.date)).length}
   }
   function create(container,options){
@@ -82,7 +83,7 @@
       totals[2].textContent=(result.net>=0?'+':'')+options.money(result.net);totals[2].className=result.net>=0?'history-transfer':'history-expense'
       status.textContent=result.total?'':records.length?'No matching transactions.':'No transactions yet.'
       const names=new Map(accounts.map(a=>[a.id,a.name||'Account name unavailable']))
-      for(const group of result.groups){const [y,m,d]=group.date.split('-').map(Number);const date=element('h3','history-date',new Date(y,m-1,d).toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'}));list.append(date)
+      for(const group of result.groups){const parts=group.date?.split('-').map(Number);const label=parts?new Date(parts[0],parts[1]-1,parts[2]).toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'}):'Undated / invalid date';const date=element('h3','history-date',label);list.append(date)
         for(const record of group.records){const row=element('div','history-row'),glyph=element('div','history-record-icon'),details=element('div','history-record-details'),amount=element('strong','history-amount history-'+record.type)
           if(record.type==='transfer'){glyph.append(icon('arrows-left-right'));glyph.classList.add('history-transfer-icon')}
           else {const category=options.categories.find(c=>c.name===record.category)||options.categories.at(-1);glyph.style.background=category.color;glyph.innerHTML=window.renderWorthItCategoryIcon(record.category)}
@@ -97,7 +98,7 @@
         }
       }
       count.textContent=`Showing ${result.start}${result.total?'\u2013'+result.end:''} of ${result.total} records`
-      if(result.undated)count.append(doc.createTextNode(` \u00b7 ${result.undated} undated/invalid-date records outside date filters`))
+      if(result.undated&&state.date!=='all')count.append(doc.createTextNode(` \u00b7 ${result.undated} undated/invalid-date records outside date filters`))
       const go=page=>{state.page=page;render()}
       const prev=button('Previous history page','chevron-left',()=>go(result.page-1));prev.disabled=result.page<=1
       pagination.append(prev)

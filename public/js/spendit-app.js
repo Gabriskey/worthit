@@ -340,7 +340,7 @@ function setPage(pageId){
 
   currentPageId = pageId;
 
-  const inAccountPage = pageId === 'dashboardPage' || pageId === 'accountDetailPage';
+  const showQuickAdd = pageId === 'dashboardPage';
 
   document.querySelectorAll('.page').forEach(p => {
     p.classList.toggle('active', p.id === pageId);
@@ -349,9 +349,9 @@ function setPage(pageId){
   const hideHero = pageId === 'accountDetailPage';
   document.getElementById('mainHero').style.display = hideHero ? 'none' : '';
 
-  document.getElementById('quickAddBtn').style.display = inAccountPage ? 'grid' : 'none';
+  document.getElementById('quickAddBtn').style.display = showQuickAdd ? 'grid' : 'none';
 
-  if (!inAccountPage) {
+  if (!showQuickAdd && accounts.length) {
     toggleQuick(false);
   }
 
