@@ -1,0 +1,415 @@
+/* Dashboard-only presentation; financial values come from the existing canonical helpers. */
+.financial-dashboard {
+  --dashboard-green: #55c88b;
+  --dashboard-red: #f0787c;
+  width: min(1360px, calc(100% - 40px));
+  margin: 28px auto 48px;
+  color: var(--text);
+  font-family: Manrope, 'Segoe UI', sans-serif;
+}
+:root[data-theme='light'] .financial-dashboard {
+  --dashboard-green: #147d48;
+  --dashboard-red: #bd343a;
+}
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.dashboard-header h1 {
+  font-size: 1.5rem;
+  margin: 3px 0 5px;
+  line-height: 1.2;
+}
+.dashboard-eyebrow {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+.dashboard-muted {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.dashboard-header-icon {
+  color: var(--accent);
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.dashboard-panel {
+  min-width: 0;
+  padding: 18px;
+  background: var(--surface);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.financial-dashboard a {
+  color: inherit;
+  text-decoration: none;
+}
+.financial-dashboard a:hover {
+  color: var(--accent);
+}
+.dashboard-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.dashboard-panel h2 {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+}
+.dashboard-section-heading > span {
+  color: var(--accent);
+}
+.dashboard-section-heading a,
+.dashboard-section-link,
+.dashboard-trend-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+.dashboard-section-link {
+  margin-top: 12px;
+}
+.dashboard-main-amount {
+  display: block;
+  font-size: clamp(1.6rem, 2.7vw, 2.2rem);
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dashboard-trend {
+  height: 102px;
+  margin-top: 10px;
+  display: block;
+}
+.dashboard-trend svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.dashboard-trend-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 0.7rem;
+}
+.dashboard-secondary-stats {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-self: stretch;
+}
+.dashboard-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+.dashboard-stat > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+}
+.dashboard-stat .worthit-icon {
+  color: var(--accent);
+}
+.dashboard-stat strong {
+  font-size: clamp(1.1rem, 2.4vw, 1.6rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dashboard-cashflow {
+  grid-column: 1/-1;
+}
+.dashboard-cashflow select {
+  background: var(--surface-3);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  padding: 7px;
+  max-width: 48%;
+}
+.dashboard-cashflow .history-summary {
+  padding: 10px 12px;
+}
+.dashboard-cash-chart {
+  width: 100%;
+  height: 220px;
+  margin-top: 12px;
+}
+.dashboard-cash-chart svg {
+  width: 100%;
+  height: 100%;
+}
+.dashboard-chart-grid {
+  stroke: var(--border);
+  stroke-dasharray: 4 5;
+}
+.dashboard-chart-label {
+  fill: var(--text-secondary);
+  font-size: 11px;
+}
+.dashboard-chart-legend {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+.dashboard-chart-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.dashboard-chart-legend i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.dashboard-income-dot {
+  background: var(--dashboard-green);
+}
+.dashboard-expense-dot {
+  background: var(--dashboard-red);
+}
+.financial-dashboard .dashboard-positive {
+  color: var(--dashboard-green);
+}
+.financial-dashboard .dashboard-negative {
+  color: var(--dashboard-red);
+}
+.financial-dashboard .dashboard-gold {
+  color: var(--accent);
+}
+.dashboard-accounts,
+.dashboard-recent {
+  grid-column: 1/-1;
+}
+.dashboard-account-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.financial-dashboard .dashboard-account {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 0;
+}
+.dashboard-account strong {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-account span {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.dashboard-account small {
+  font-size: 0.62rem;
+  opacity: 0.85;
+}
+.financial-dashboard .dashboard-account:hover {
+  color: inherit;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.dashboard-payment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.dashboard-payment:first-child {
+  padding-top: 0;
+}
+.dashboard-payment:last-child {
+  border-bottom: 0;
+}
+.dashboard-payment strong {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.dashboard-payment > span {
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.dashboard-payment small {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  grid-column: 1/-1;
+}
+.dashboard-payment small.is-overdue {
+  color: var(--dashboard-red);
+}
+.dashboard-goal {
+  margin-bottom: 14px;
+}
+.dashboard-goal:last-child {
+  margin-bottom: 0;
+}
+.dashboard-goal-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+}
+.dashboard-goal-heading strong {
+  overflow-wrap: anywhere;
+}
+.dashboard-goal-track {
+  height: 4px;
+  background: var(--surface-3);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 7px 0;
+}
+.dashboard-goal-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+}
+.dashboard-goal small {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+.dashboard-recent .history-row {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+}
+.dashboard-recent {
+  --history-income: var(--dashboard-green);
+}
+.dashboard-recent .history-expense {
+  color: var(--dashboard-red);
+}
+.dashboard-recent .history-transfer {
+  color: var(--accent);
+}
+.dashboard-utilities {
+  margin-top: 14px;
+}
+.dashboard-utilities p {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 5px;
+}
+.dashboard-utilities .btn {
+  font-size: 0.75rem;
+  padding: 9px 12px;
+}
+.dashboard-notice:empty {
+  display: none;
+}
+.dashboard-notice {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+.financial-dashboard :is(a, button, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (min-width: 1200px) {
+  .dashboard-cashflow {
+    grid-column: 1;
+  }
+  .dashboard-accounts {
+    grid-column: 2;
+  }
+  .dashboard-account-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .financial-dashboard {
+    width: calc(100% - 28px);
+    margin-top: 16px;
+  }
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .dashboard-panel {
+    padding: 14px;
+  }
+  .dashboard-header {
+    margin-bottom: 14px;
+  }
+  .dashboard-networth,
+  .dashboard-secondary-stats,
+  .dashboard-cashflow,
+  .dashboard-accounts,
+  .dashboard-payments,
+  .dashboard-savings,
+  .dashboard-recent {
+    grid-column: 1;
+  }
+  .dashboard-secondary-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dashboard-stat {
+    gap: 10px;
+  }
+  .dashboard-account-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .financial-dashboard .dashboard-account {
+    padding: 10px;
+  }
+  .dashboard-cash-chart {
+    height: 190px;
+  }
+  .dashboard-trend-footer {
+    flex-wrap: wrap;
+  }
+  .dashboard-recent .history-row {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 360px) {
+  .dashboard-account-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-panel {
+    padding: 12px;
+  }
+  .dashboard-section-heading {
+    gap: 6px;
+  }
+  .dashboard-main-amount {
+    font-size: 1.55rem;
+  }
+}

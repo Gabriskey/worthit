@@ -363,6 +363,7 @@
 
   const api = {
     formatHistoricalCurrency,
+    formatCompactCurrency,
     prepareHistoryPresentation,
     buildGraphModel
   }

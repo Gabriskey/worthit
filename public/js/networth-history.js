@@ -328,6 +328,7 @@
     getManilaDate,
     isEligibleSnapshotDate,
     buildSnapshot,
+    readFinancialSources,
     captureNetWorthSnapshot,
     initializeNetWorthHistoryCapture
   }
