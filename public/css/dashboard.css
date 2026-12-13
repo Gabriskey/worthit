@@ -1,9 +1,12 @@
 /* Dashboard-only presentation; financial values come from the existing canonical helpers. */
+body.worthit-dashboard-page {
+  display: flow-root;
+}
 .financial-dashboard {
   --dashboard-green: #55c88b;
   --dashboard-red: #f0787c;
   width: min(1360px, calc(100% - 40px));
-  margin: 28px auto 48px;
+  margin: 28px auto 24px;
   color: var(--text);
   font-family: Manrope, 'Segoe UI', sans-serif;
 }
@@ -33,9 +36,6 @@
   font-size: 0.75rem;
   color: var(--text-secondary);
   line-height: 1.5;
-}
-.dashboard-header-icon {
-  color: var(--accent);
 }
 .dashboard-grid {
   display: grid;
@@ -315,18 +315,6 @@
 }
 .dashboard-recent .history-transfer {
   color: var(--accent);
-}
-.dashboard-utilities {
-  margin-top: 14px;
-}
-.dashboard-utilities p {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  margin-top: 5px;
-}
-.dashboard-utilities .btn {
-  font-size: 0.75rem;
-  padding: 9px 12px;
 }
 .dashboard-notice:empty {
   display: none;

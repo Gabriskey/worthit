@@ -6,11 +6,11 @@
   <title>Dashboard | WorthIt</title>
   <link rel="icon" type="image/png" href="/assets/worthit_favicon.png?v=20261210-branding-1">
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/worthit-shell.css?v=20261210-icons-1">
+  <link rel="stylesheet" href="css/worthit-shell.css?v=20261214-dashboard-polish-1">
   <link rel="stylesheet" href="css/spendit-history.css?v=20261210-account-history-1">
-  <link rel="stylesheet" href="css/dashboard.css?v=20261210-dashboard-1">
+  <link rel="stylesheet" href="css/dashboard.css?v=20261214-dashboard-polish-1">
 </head>
-<body>
+<body class="worthit-dashboard-page">
  <header
   id="worthitShell"
   data-app="home"
@@ -20,7 +20,6 @@
   <main class="financial-dashboard" id="dashboard">
     <header class="dashboard-header">
       <div><p class="dashboard-eyebrow">YOUR FINANCIAL OVERVIEW</p><h1>Dashboard</h1><p id="dashboardMonth" class="dashboard-muted"></p></div>
-      <span class="dashboard-header-icon" data-worthit-icon="calendar-days"></span>
     </header>
     <p id="dashboardStatus" class="dashboard-notice" role="status">Loading your financial overview...</p>
     <div class="dashboard-grid">
@@ -46,11 +45,6 @@
       <section class="dashboard-panel dashboard-savings" aria-labelledby="dashboardSavingsTitle"><div class="dashboard-section-heading"><h2 id="dashboardSavingsTitle">SAVINGS GOALS</h2></div><div id="dashboardSavings"></div><a class="dashboard-section-link" href="savings.html">View Savings <span data-worthit-icon="arrow-right"></span></a></section>
       <section class="dashboard-panel dashboard-recent wallet-history" aria-labelledby="dashboardRecentTitle"><div class="dashboard-section-heading"><h2 id="dashboardRecentTitle">RECENT TRANSACTIONS</h2><a href="spendit/">View all <span data-worthit-icon="arrow-right"></span></a></div><div id="dashboardRecent"></div></section>
     </div>
-    <section class="dashboard-panel dashboard-utilities worthit-backup-home-action" aria-labelledby="worthitBackupHomeTitle">
-      <div><h2 id="worthitBackupHomeTitle">DATA MANAGEMENT</h2><p>Back up your data or safely preview a restore.</p></div>
-      <button id="openWorthItBackupModal" class="btn btn-primary" type="button">Backup &amp; Restore</button>
-    </section>
-
   <div
     id="worthitBackupModal"
     class="worthit-backup-modal"
@@ -240,24 +234,24 @@
 
   </main>
 
-  <script src="js/worthit-icons.js?v=20261210-icons-1"></script>
+  <script src="js/worthit-icons.js?v=20261214-dashboard-polish-1"></script>
 <script src="js/networth-calculator.js?v=20261210-icons-1"></script>
   <script src="js/networth-history.js?v=20261210-dashboard-1"></script>
   <script src="js/worthit-calendar.js?v=20261210-icons-1"></script>
 <script src="js/shared.js?v=20261210-icons-1"></script>
   <script src="js/worthit-modal.js?v=20261210-icons-1"></script>
   <script src="js/worthit-shell.js?v=20261210-icons-1"></script>
-  <script type="module" src="js/worthit-backup.js?v=20261210-icons-1"></script>
+  <script type="module" src="js/worthit-backup.js?v=20261214-dashboard-polish-1"></script>
   <script
   type="module"
-  src="js/auth-shell.js?v=20261210-icons-1"
+  src="js/auth-shell.js?v=20261214-dashboard-polish-1"
 ></script>
 
 
   <script src="js/networth-history-view.js?v=20261210-dashboard-1"></script>
   <script src="js/spendit-categories.js?v=20261210-icons-1"></script>
   <script src="js/spendit-history.js?v=20261210-account-history-2"></script>
-  <script src="js/dashboard.js?v=20261210-dashboard-1"></script>
+  <script src="js/dashboard.js?v=20261214-dashboard-polish-1"></script>
   <script type="module" src="js/home-sync.js?v=20261210-dashboard-1"></script>
 </body>
 </html>

@@ -386,7 +386,8 @@ test('backup/restore modal and confirmations are preserved byte-for-byte, Dashbo
         s.indexOf('\n  </main>')
       )
   assert.equal(modal(html), modal(prior))
-  assert.match(html, /id="openWorthItBackupModal"/)
+  assert.doesNotMatch(html, /openWorthItBackupModal|Data Management/)
+  assert.match(fs.readFileSync('public/js/auth-shell.js', 'utf8'), /data-worthit-backup/)
   assert.match(html, /js\/worthit-backup.js/)
   assert.doesNotMatch(html, /class="tool-card"/)
   assert.doesNotMatch(
@@ -501,4 +502,31 @@ test('account presentation preserves supported stored colors and contrasts safel
     dashboard.accountColors('red;background:url(evil)').color,
     '#24e384'
   )
+})
+
+
+test('snapshot comparison dates preserve the saved calendar day and include its year', () => {
+  for (const [date, label] of [
+    ['2026-12-01', 'Dec 1, 2026'],
+    ['2026-01-01', 'Jan 1, 2026'],
+    ['2026-12-31', 'Dec 31, 2026'],
+    ['2024-02-29', 'Feb 29, 2024']
+  ]) assert.equal(dashboard.snapshotComparisonDate(date), label)
+  for (const date of [null, undefined, '', '2026-02-31', 'not a date'])
+    assert.equal(dashboard.snapshotComparisonDate(date), null)
+})
+
+test('backup menu is shared, ordered after cloud status, and uses one authenticated Dashboard modal', () => {
+  const auth = fs.readFileSync('public/js/auth-shell.js', 'utf8')
+  assert.ok(auth.indexOf('data-worthit-cloud-status') < auth.indexOf('data-worthit-backup'))
+  assert.ok(auth.indexOf('data-worthit-backup') < auth.indexOf('data-worthit-signout'))
+  assert.ok(auth.indexOf('if (!user)') < auth.indexOf('data-worthit-backup'))
+  assert.match(auth, /shell.dataset.root \|\| "\.\/"/)
+  assert.match(auth, /#backup-restore/)
+  for (const file of ['index.html', 'earnit/index.html', 'spendit/index.html', 'planner.html', 'wishlist.html', 'savings.html', 'networth.html']) {
+    const html = fs.readFileSync('public/' + file, 'utf8')
+    for (const asset of ['auth-shell.js', 'worthit-shell.css', 'worthit-icons.js'])
+      assert.ok(html.includes(asset + '?v=20261214-dashboard-polish-1'), file + ': ' + asset)
+    assert.equal((html.match(/id="worthitBackupModal"/g) || []).length, file === 'index.html' ? 1 : 0)
+  }
 })

@@ -218,6 +218,11 @@ accountMenu.innerHTML =
       class="worthit-shell__account-divider"
     ></div>
 
+    <a class="worthit-shell__backup" data-worthit-backup>
+      ${window.WorthItIcons.render("database",18)}<span>Backup &amp; Restore</span>
+    </a>
+    <div class="worthit-shell__account-divider"></div>
+
     <button
       class="worthit-shell__signout"
       type="button"
@@ -238,6 +243,13 @@ accountMenu.innerHTML =
         toggleMenu();
       };
 
+
+    const backupAction = accountMenu.querySelector("[data-worthit-backup]");
+    backupAction.href = (shell.dataset.root || "./") + "#backup-restore";
+    backupAction.onclick = event => {
+      event.stopPropagation();
+      closeMenu();
+    };
 
     const signOutButton =
       accountMenu.querySelector(

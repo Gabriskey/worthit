@@ -198,6 +198,13 @@
       (channels[0] * 299 + channels[1] * 587 + channels[2] * 114) / 1000
     return { color, text: brightness >= 155 ? '#061313' : '#FFFFFF' }
   }
+  function snapshotComparisonDate(value) {
+    if (!history.validDate(value)) return null
+    const [year, month, day] = value.split('-').map(Number)
+    return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric'
+    })
+  }
   function displayDate(value, today = new Date()) {
     if (!history.validDate(value)) return 'Undated / invalid date'
     const yesterday = new Date(
@@ -261,7 +268,10 @@
         latest = presentation.latest
       if (latest) {
         $('dashboardGrowth').textContent =
-          signed(current - latest.netWorth) + ' since last snapshot'
+          signed(current - latest.netWorth) +
+          (snapshotComparisonDate(latest.date)
+            ? ' since ' + snapshotComparisonDate(latest.date)
+            : ' \u00b7 Snapshot date unavailable')
         $('dashboardGrowth').title =
           'Compared with the saved snapshot on ' + latest.date
         $('dashboardGrowth').className =
@@ -672,6 +682,7 @@
     goalProgress,
     model,
     accountColors,
+    snapshotComparisonDate,
     displayDate,
     initialize
   }

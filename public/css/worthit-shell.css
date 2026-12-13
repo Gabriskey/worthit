@@ -835,7 +835,7 @@ html[data-theme="dark"] body::after {
 .worthit-backup-modal {
   position: fixed;
   inset: 0;
-  z-index: 2200;
+  z-index: 6000;
 
   display: grid;
   place-items: center;
@@ -1191,3 +1191,7 @@ body.worthit-sidebar-collapsed { padding-left: 0; }
 @media (prefers-reduced-motion: reduce) {
   body.worthit-has-sidebar, .worthit-sidebar, .worthit-sidebar-backdrop { transition: none; }
 }
+
+/* Application-wide utility in the authenticated sidebar account menu. */
+.worthit-shell__account-menu .worthit-shell__backup { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 10px 11px; border-radius: 10px; color: var(--worthit-shell-accent); font: inherit; font-size: .78rem; font-weight: 700; text-decoration: none; }
+.worthit-shell__account-menu .worthit-shell__backup:hover { background: var(--worthit-shell-accent-soft); }

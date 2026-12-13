@@ -87,6 +87,7 @@ const IDENTITY_FIELD_NAMES = new Set([
 
 let currentUser = null
 let authStateResolved = false
+let handleBackupAuthChange = () => {}
 
 function hasOwn(object, key) {
   return Object.prototype.hasOwnProperty.call(object, key)
@@ -1364,7 +1365,6 @@ function renderRestoreInformation(container, backup) {
 
 function initializeWorthItBackup() {
   const modal = document.getElementById("worthitBackupModal")
-  const openButton = document.getElementById("openWorthItBackupModal")
   const closeButton = document.getElementById("closeWorthItBackupModal")
   const exportView = document.getElementById("worthitBackupExportView")
   const restoreView = document.getElementById("worthitRestorePreview")
@@ -1395,7 +1395,7 @@ function initializeWorthItBackup() {
   const status = document.getElementById("worthitBackupStatus")
 
   if (
-    !modal || !openButton || !closeButton || !exportView || !restoreView ||
+    !modal || !closeButton || !exportView || !restoreView ||
     !title || !eyebrow || !cancelButton || !selectAllButton || !exportButton ||
     !restoreButton || !restoreFile || !restoreInfo || !restoreChoices ||
     !restoreResults || !restoreStatus || !addRestoreButton || !addConfirmation ||
@@ -1407,6 +1407,9 @@ function initializeWorthItBackup() {
   ) {
     return
   }
+
+  if (modal.dataset.worthitBackupReady) return
+  modal.dataset.worthitBackupReady = "true"
 
   const exportChoices = Array.from(
     modal.querySelectorAll("[data-worthit-backup-area]")
@@ -1491,7 +1494,12 @@ function initializeWorthItBackup() {
     modal.hidden = true
     setStatus()
     showExportView()
-    lastFocusedElement?.focus?.()
+    const isVisible = element => element && element !== document.body &&
+      element.getClientRects?.().length && !element.closest("[inert]")
+    const accountButton = document.querySelector("[data-worthit-account-button]")
+    const fallback = isVisible(accountButton) ? accountButton : document.querySelector(".worthit-sidebar-toggle")
+    const target = isVisible(lastFocusedElement) ? lastFocusedElement : fallback
+    target?.focus?.()
   }
 
   async function exportBackup() {
@@ -2223,7 +2231,28 @@ function initializeWorthItBackup() {
     }
   }
 
-  openButton.addEventListener("click", openModal)
+  function openFromNavigation() {
+    if (!currentUser || window.location.hash !== "#backup-restore") return
+    openModal()
+    window.history.replaceState(null, "", window.location.pathname + window.location.search)
+  }
+  window.addEventListener("hashchange", openFromNavigation)
+  handleBackupAuthChange = previousUserId => {
+    if (previousUserId !== currentUser?.uid) {
+      closeModal()
+      restoreBackup = null
+      restoreCollections = null
+      restoreUserId = ""
+      latestAddPlan = null
+      latestReplacePlan = null
+      restoreChoices.replaceChildren()
+      restoreResults.replaceChildren()
+      restoreInfo.replaceChildren()
+      restoreFile.value = ""
+    }
+    openFromNavigation()
+  }
+  openFromNavigation()
   closeButton.addEventListener("click", closeModal)
   cancelButton.addEventListener("click", closeModal)
   restoreCancelButton.addEventListener("click", closeModal)
@@ -2274,8 +2303,10 @@ function initializeWorthItBackup() {
 }
 
 watchAuthState(user => {
+  const previousUserId = currentUser?.uid
   currentUser = user
   authStateResolved = true
+  handleBackupAuthChange(previousUserId)
 })
 
 if (document.readyState === "loading") {
