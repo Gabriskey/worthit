@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Income | WorthIt</title>
   <link rel="icon" type="image/png" href="/assets/worthit_favicon.png?v=20261210-branding-1">
-  <link rel="stylesheet" href="../css/earnit.css">
+  <link rel="stylesheet" href="../css/earnit.css?v=20261211-income-presentation-2">
 
 <link rel="stylesheet" href="../css/worthit-shell.css?v=20261210-icons-1">
 
@@ -158,25 +158,30 @@
 
   <section class="card home-card income-entries-panel">
     <div class="income-panel-header">
-      <div>
-        <h2>Income Entries</h2>
-        <div class="income-entry-filters" role="group" aria-label="Filter income entries by type">
-          <button class="income-entry-filter is-active" type="button" data-entry-income-type="all" aria-pressed="true">All</button>
-          <button class="income-entry-filter" type="button" data-entry-income-type="salary" aria-pressed="false">Salary</button>
-          <button class="income-entry-filter" type="button" data-entry-income-type="sales" aria-pressed="false">Sales</button>
-          <button class="income-entry-filter" type="button" data-entry-income-type="project" aria-pressed="false">Project</button>
-        </div>
-      </div>
-      <button class="income-source-add-btn income-entry-add-btn" id="openEntryModalBtn" type="button">+ Add Income</button>
+      <h2>INCOME HISTORY</h2>
+      <button class="income-source-add-btn income-entry-add-btn" id="openEntryModalBtn" type="button">+ ADD INCOME</button>
+    </div>
+    <div class="income-history-search"><span data-worthit-icon="search"></span><input id="incomeHistorySearch" type="search" placeholder="Search income..." aria-label="Search income history"></div>
+    <div class="income-entry-filters" role="group" aria-label="Filter income history">
+      <select id="incomeHistorySource" aria-label="Income history source"><option value="">All sources</option></select>
+      <select id="incomeHistoryType" aria-label="Income history type">
+        <option value="all">All types</option>
+        <option value="salary">Salary / Wage</option>
+        <option value="sales">Sales</option>
+        <option value="project">Project / Gig / Task</option>
+      </select>
+      <select id="incomeHistoryDate" aria-label="Income history date range"></select>
     </div>
     <div id="entriesList" class="entries"></div>
+    <div class="income-history-footer"><span id="incomeHistoryCount" role="status" aria-live="polite"></span><nav id="incomeHistoryPagination" aria-label="Income history pages"></nav></div>
   </section>
 
   <section class="card home-card income-sources-panel">
     <div class="income-panel-header">
-      <h2>Sources</h2>
-      <button class="income-source-add-btn" id="openSourceModalBtn" type="button">+ Add Source</button>
+      <h2>INCOME SOURCES</h2>
+      <button class="income-source-add-btn" id="openSourceModalBtn" type="button">+ ADD SOURCE</button>
     </div>
+    <p id="incomeSourcesMonth" class="income-sources-month"></p>
     <div id="companiesList" class="company-list"></div>
   </section>
 </section>
@@ -508,12 +513,13 @@
 
   </div>
 
-  <script src="../js/worthit-icons.js?v=20261210-icons-1"></script>
+  <script src="../js/worthit-icons.js?v=20261210-history-1"></script>
 <script src="../js/worthit-modal.js?v=20261210-icons-1"></script>
   <script src="../js/networth-calculator.js?v=20261210-icons-1"></script>
   <script src="../js/networth-history.js?v=20261210-icons-1"></script>
   <script src="../js/worthit-calendar.js?v=20261210-icons-1"></script>
-<script src="../js/earnit-app.js?v=20261210-icons-1"></script>
+<script src="../js/spendit-history.js?v=20261210-account-history-2"></script>
+<script src="../js/earnit-app.js?v=20261211-income-presentation-1"></script>
 
 <script src="../js/worthit-shell.js?v=20261210-icons-1"></script>
 

@@ -9,7 +9,9 @@
     const openSourceModalBtn = document.getElementById('openSourceModalBtn');
     const closeEntryModalBtn = document.getElementById('closeEntryModalBtn');
     const cancelEntryModalBtn = document.getElementById('cancelEntryModalBtn');
-    const dashboardIncomeTypeButtons = document.querySelectorAll('[data-entry-income-type]');
+    const incomeHistoryTypeSelect = document.getElementById('incomeHistoryType');
+    const incomeHistorySourceSelect = document.getElementById('incomeHistorySource');
+    const incomeHistoryDateSelect = document.getElementById('incomeHistoryDate');
     const entriesList = document.getElementById('entriesList');
     const companiesList = document.getElementById('companiesList');
 
@@ -169,6 +171,11 @@ let graphMode = uiState.graphMode || 'monthly';
 let graphIncomeType = normalizeGraphIncomeTypeFilter(uiState.graphIncomeType);
 let insightsIncomeType = normalizeInsightsIncomeTypeFilter(uiState.insightsIncomeType);
 let dashboardIncomeType = 'all';
+let incomeHistorySearch = '';
+let incomeHistorySource = '';
+let incomeHistoryDate = 'month';
+let incomeHistoryPage = 1;
+const INCOME_HISTORY_PAGE_SIZE = 10;
     let graphStyle = uiState.graphStyle || 'bar';
     let showValueLabels = uiState.showValueLabels ?? true;
     let activePage = uiState.activePage || localStorage.getItem(PAGE_STORAGE_KEY) || 'homePage';
@@ -1198,6 +1205,10 @@ function renderCompanyDropdown() {
 }
 function renderCompaniesList() {
   const companies = getCompaniesWithCounts();
+  const month = monthKeyFromDate(new Date());
+  const sourceEntries = getSortedEntries();
+  const monthTotal = getMonthlyBuckets(sourceEntries).find(bucket => bucket.month === month)?.total || 0;
+  document.getElementById('incomeSourcesMonth').textContent = new Date().toLocaleDateString('en-PH', { month: 'long', year: 'numeric' }) + ' recorded income';
 
   if (!companies.length) {
     companiesList.innerHTML = '<div class="empty">No saved sources yet.</div>';
@@ -1206,24 +1217,27 @@ function renderCompaniesList() {
 
   companiesList.innerHTML = companies.map(company => {
     const isOff = hiddenCompanies.has(company.name);
+    const monthly = getMonthlyBuckets(sourceEntries.filter(entry => entry.job === company.name)).find(bucket => bucket.month === month)?.total || 0;
+    const share = monthTotal > 0 ? monthly / monthTotal * 100 : null;
 
     return `
       <div class="company-item ${isOff ? 'is-off' : ''}" data-company-name="${encodeURIComponent(company.name)}">
         <div class="company-row">
           <div class="company-main">
-            <div class="company-name" style="display:flex; align-items:center; gap:8px;">
+            <div class="income-source-heading"><div class="company-name" style="display:flex; align-items:center; gap:8px;">
               <span class="company-color-preview" style="background:${company.color}"></span>
               <span>${escapeHtml(company.name)}</span>
-            </div>
+            </div><strong class="income-source-total">${escapeHtml(formatPeso(monthly))}</strong></div>
 
             <div class="company-meta">
               <div class="company-meta-line">
                 <span class="company-income-type">${escapeHtml(company.incomeType ? getIncomeTypeLabel(company.incomeType) : 'Mixed / not set')}</span>
-                <span>${company.count} Entr${company.count === 1 ? 'y' : 'ies'} &middot; ${escapeHtml(formatPeso(company.total))}</span>
               </div>
-              <div class="company-meta-line company-date-range">${escapeHtml(formatMonthYear(company.firstDate))} to ${escapeHtml(formatMonthYear(company.lastDate))}</div>
             </div>
 
+            <div class="income-source-progress" aria-hidden="true"><div style="width:${share === null ? 0 : Math.max(0, Math.min(100, share))}%; background:${company.color};"></div></div>
+            <div class="income-source-share">${share === null ? 'No positive monthly income to calculate a share' : share.toFixed(0) + '% of monthly income'}</div>
+            <div class="income-source-lifetime">${company.count} Entr${company.count === 1 ? 'y' : 'ies'} &middot; ${escapeHtml(formatPeso(company.total))} total tracked<br>${escapeHtml(formatMonthYear(company.firstDate))} to ${escapeHtml(formatMonthYear(company.lastDate))}</div>
             ${company.notes ? `<div class="hint" style="margin-top:6px;">${escapeHtml(company.notes)}</div>` : ''}
           </div>
 
@@ -1696,34 +1710,68 @@ function syncIncomeScrollOffset() {
 }
 
     function renderEntries() {
+  const sources = getSavedCompanies().sort((a, b) => a.localeCompare(b));
+  if (incomeHistorySource && !sources.includes(incomeHistorySource)) {
+    incomeHistorySource = '';
+    incomeHistoryPage = 1;
+  }
+  incomeHistorySourceSelect.innerHTML = '<option value="">All sources</option>' + sources.map(name =>
+    '<option value="' + escapeHtml(encodeURIComponent(name)) + '">' + escapeHtml(name) + '</option>'
+  ).join('');
+  incomeHistorySourceSelect.value = incomeHistorySource ? encodeURIComponent(incomeHistorySource) : '';
+  const dateTools = window.WorthItSpendItHistory;
+  const range = dateTools.dateRange(incomeHistoryDate, new Date());
+  const accountNames = new Map((window.getSpendItAccountsForEarnIt?.() || []).map(account => [String(account.id), account.name]));
+  const query = incomeHistorySearch.trim().toLowerCase();
   const sorted = [...entries]
   .map(sanitizeEntry)
   .filter(entry =>
     entry.job &&
-    entry.date &&
     Number.isFinite(entry.salary) &&
+    (!incomeHistorySource || entry.job === incomeHistorySource) &&
+    (!range || (dateTools.validDate(entry.date) && entry.date >= range.start && entry.date <= range.end)) &&
     (
       dashboardIncomeType === 'all' ||
       normalizeIncomeType(entry.incomeType) === dashboardIncomeType
     )
   )
-  .reverse();
+  .filter(entry => !query || [entry.job, getIncomeTypeLabel(entry.incomeType), entry.notes, entry.date, entry.paidTime, accountNames.get(entry.spendItAccountId)].some(value => String(value || '').toLowerCase().includes(query)))
+  .reverse()
+  .sort((a, b) => (dateTools.validDate(b.date) ? b.date : '').localeCompare(dateTools.validDate(a.date) ? a.date : '') || b.paidTime.localeCompare(a.paidTime));
+  const totalPages = Math.ceil(sorted.length / INCOME_HISTORY_PAGE_SIZE);
+  incomeHistoryPage = Math.max(1, Math.min(incomeHistoryPage, totalPages || 1));
+  const offset = (incomeHistoryPage - 1) * INCOME_HISTORY_PAGE_SIZE;
+  const visible = sorted.slice(offset, offset + INCOME_HISTORY_PAGE_SIZE);
+  const count = document.getElementById('incomeHistoryCount');
+  count.textContent = sorted.length ? `Showing ${offset + 1}\u2013${offset + visible.length} of ${sorted.length} entries` : 'Showing 0 of 0 entries';
+  const size = Math.min(totalPages, window.matchMedia('(max-width: 600px)').matches ? 3 : 10);
+  const firstPage = Math.max(1, Math.min(incomeHistoryPage - Math.floor(size / 2), totalPages - size + 1));
+  const pages = Array.from({length:size}, (_, index) => firstPage + index);
+  document.getElementById('incomeHistoryPagination').innerHTML = totalPages ?
+    `<button type="button" data-income-page="${incomeHistoryPage - 1}" aria-label="Previous income page" ${incomeHistoryPage === 1 ? 'disabled' : ''}>${window.WorthItIcons.render('chevron-left')}</button>` +
+    pages.map(page => `<button type="button" data-income-page="${page}" ${page === incomeHistoryPage ? 'aria-current="page"' : ''}>${page}</button>`).join('') +
+    `<button type="button" data-income-page="${incomeHistoryPage + 1}" aria-label="Next income page" ${incomeHistoryPage === totalPages ? 'disabled' : ''}>${window.WorthItIcons.render('chevron-right')}</button>` : '';
   if (!sorted.length) {
-    entriesList.innerHTML = '<div class="empty">No income entries yet.</div>';
+    entriesList.innerHTML = `<div class="empty">${entries.length ? 'No matching income entries.' : 'No income entries yet.'}</div>`;
     return;
   }
 
-    entriesList.innerHTML = sorted.map(entry => {
+    entriesList.innerHTML = visible.map((entry, index) => {
+      const date = dateTools.validDate(entry.date) ? entry.date : '';
+      const previousDate = index > 0 && dateTools.validDate(visible[index - 1].date) ? visible[index - 1].date : '';
+      const dateHeading = index === 0 || previousDate !== date
+        ? `<h3 class="income-history-date">${date ? escapeHtml(formatFullDate(date)) : 'Undated / invalid date'}</h3>` : '';
       const companyMeta = getCompanySettings(entry.job, entry.color);
       return `
+    ${dateHeading}
     <div class="entry">
       <div class="entry-top">
         <div class="entry-title">
-          <span class="swatch" style="background:${companyMeta.color}; width:14px; height:14px;"></span>
+          <span class="income-history-icon" style="color:${companyMeta.color};">${window.WorthItIcons.render("banknote")}</span>
           <div>
             <strong>${escapeHtml(entry.job)}</strong>
             <div class="entry-meta">
-              <span>${escapeHtml(getIncomeTypeLabel(entry.incomeType))} &middot; ${escapeHtml(formatMonthYear(entry.date))}</span>
+              <span>${escapeHtml(getIncomeTypeLabel(entry.incomeType))} &middot; ${escapeHtml(accountNames.get(entry.spendItAccountId) || entry.job)}${entry.paidTime ? ' &middot; ' + escapeHtml(entry.paidTime) : ''}</span>
             </div>
           </div>
         </div>
@@ -2560,18 +2608,37 @@ entryModalBackdrop?.addEventListener('click', event => {
   }
 });
 
-dashboardIncomeTypeButtons.forEach(button => {
-  button.addEventListener('click', () => {
-    dashboardIncomeType = button.dataset.entryIncomeType || 'all';
+document.getElementById('incomeHistorySearch')?.addEventListener('input', event => {
+  incomeHistorySearch = event.target.value;
+  incomeHistoryPage = 1;
+  renderEntries();
+});
+document.getElementById('incomeHistoryPagination')?.addEventListener('click', event => {
+  const button = event.target.closest('[data-income-page]');
+  if (!button || button.disabled) return;
+  incomeHistoryPage = Number(button.dataset.incomePage);
+  renderEntries();
+});
+window.matchMedia('(max-width: 600px)').addEventListener('change', () => renderEntries());
 
-    dashboardIncomeTypeButtons.forEach(filterButton => {
-      const isActive = filterButton === button;
-      filterButton.classList.toggle('is-active', isActive);
-      filterButton.setAttribute('aria-pressed', String(isActive));
-    });
-
-    renderEntries();
-  });
+incomeHistoryDateSelect.innerHTML = window.WorthItSpendItHistory.dateOptions.map(([value, label]) =>
+  '<option value="' + value + '">' + label + '</option>'
+).join('');
+incomeHistoryDateSelect.value = 'month';
+incomeHistorySourceSelect.addEventListener('change', () => {
+  incomeHistorySource = decodeURIComponent(incomeHistorySourceSelect.value);
+  incomeHistoryPage = 1;
+  renderEntries();
+});
+incomeHistoryTypeSelect.addEventListener('change', () => {
+  dashboardIncomeType = incomeHistoryTypeSelect.value;
+  incomeHistoryPage = 1;
+  renderEntries();
+});
+incomeHistoryDateSelect.addEventListener('change', () => {
+  incomeHistoryDate = incomeHistoryDateSelect.value;
+  incomeHistoryPage = 1;
+  renderEntries();
 });
 
     jobSelect.addEventListener('change', () => {
@@ -3054,6 +3121,16 @@ try {
 window.addEventListener('load', syncIncomeScrollOffset);
 window.reloadEarnItFromStorage =
   function() {
+    // History controls are temporary UI state, not part of the signed-in data.
+    incomeHistorySearch = '';
+    incomeHistorySource = '';
+    incomeHistoryDate = 'month';
+    dashboardIncomeType = 'all';
+    incomeHistoryTypeSelect.value = 'all';
+    incomeHistoryDateSelect.value = 'month';
+    incomeHistoryPage = 1;
+    const searchInput = document.getElementById('incomeHistorySearch');
+    if (searchInput) searchInput.value = '';
 
     entries =
       loadEntries();
