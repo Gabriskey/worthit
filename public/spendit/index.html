@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Wallet | WorthIt</title>
   <link rel="icon" type="image/png" href="/assets/worthit_favicon.png?v=20261210-branding-1">
-  <link rel="stylesheet" href="../css/spendit.css?v=20261210-history-1">
+  <link rel="stylesheet" href="../css/spendit.css?v=20261214-account-views-1">
 
 <link rel="stylesheet" href="../css/worthit-shell.css?v=20261214-dashboard-polish-1">
 
   <link rel="stylesheet" href="../css/spendit-history.css?v=20261210-account-history-1">
+<link rel="stylesheet" href="../css/account-types.css?v=20261214-account-types-1">
 </head>
-<body>
+<body class="worthit-wallet-page">
 <header
   id="worthitShell"
   data-app="spendit"
@@ -33,7 +34,13 @@
         <main class="dashboard-content">
           <section class="card accounts-overview-card">
             <div class="toolbar accounts-overview-toolbar">
-              <h2>ACCOUNTS</h2>
+              <div class="accounts-heading">
+                <h2>ACCOUNTS</h2>
+                <div class="accounts-view-controls" role="group" aria-label="Account view">
+                  <button type="button" data-accounts-view="card" aria-label="Card View" title="Card View" aria-pressed="true" onclick="setAccountsView('card')"><span data-worthit-icon="layout-grid"></span></button>
+                  <button type="button" data-accounts-view="list" aria-label="List View" title="List View" aria-pressed="false" onclick="setAccountsView('list')"><span data-worthit-icon="list"></span></button>
+                </div>
+              </div>
               <div class="accounts-total-balance">
                 <span>TOTAL BALANCE</span>
                 <strong id="dashboardTotalBalance">₱0</strong>
@@ -223,7 +230,7 @@ id="quickOverlay" onclick="toggleQuick(false)"></div>
   <div class="modal">
 <div class="modal-header"><h3 id="accountModalTitle">Create account</h3><button class="btn" onclick="closeAccountModal()">Close</button></div>    <form class="form" id="accountForm">
       <div><label>Account name</label><input id="accountName" placeholder="Ex. BDO Savings" required></div>
-      <div><label>Account type</label><select id="accountType"><option>general</option><option>cash</option><option>credit card</option><option value="savings account">Savings</option></select></div>
+      <div><label id="accountTypeLabel" for="accountTypeTrigger">Account type</label><select id="accountType" aria-labelledby="accountTypeLabel" data-worthit-account-types><option value="general">General</option></select></div>
       <div id="accountPresetField" class="account-preset-field" hidden>
         <label>Choose bank / provider</label>
         <div id="accountPresetOptions" class="account-preset-options"></div>
@@ -414,14 +421,15 @@ id="quickOverlay" onclick="toggleQuick(false)"></div>
   </div>
 </div>
 
-<script src="../js/worthit-icons.js?v=20261214-dashboard-polish-1"></script>
+<script src="../js/worthit-icons.js?v=20261214-account-views-1"></script>
+<script src="../js/account-types.js?v=20261214-account-types-1"></script>
 <script src="../js/worthit-modal.js?v=20261210-icons-1"></script>
 <script src="../js/networth-calculator.js?v=20261210-icons-1"></script>
 <script src="../js/networth-history.js?v=20261210-icons-1"></script>
 <script src="../js/spendit-categories.js?v=20261210-icons-1"></script>
 <script src="../js/worthit-calendar.js?v=20261210-icons-1"></script>
 <script src="../js/spendit-history.js?v=20261210-account-history-2"></script>
-<script src="../js/spendit-app.js?v=20261210-account-history-2"></script>
+<script src="../js/spendit-app.js?v=20261214-account-views-1"></script>
 
 <script src="../js/worthit-shell.js?v=20261210-icons-1"></script>
 

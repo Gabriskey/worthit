@@ -12,6 +12,8 @@
     typeof module === 'object' && module.exports
       ? require('./spendit-history.js')
       : root.WorthItSpendItHistory
+  const accountTypes = typeof module === 'object' && module.exports
+    ? require('./account-types.js') : root.WorthItAccountTypes
   function monthKey(date) {
     return history.dateKey(date).slice(0, 7)
   }
@@ -517,10 +519,7 @@
             node(
               'small',
               '',
-              String(account.type || 'Account').replace(
-                /savings account/i,
-                'Savings'
-              )
+              accountTypes.label(account.type)
             ),
             node('strong', '', money(account.balance))
           )

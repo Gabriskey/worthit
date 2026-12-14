@@ -1,6 +1,16 @@
 /* Universal presentation-only icons. Paths and all SVG attributes are allowlisted. */
 (() => {
   const paths = Object.freeze({
+  "layout-grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
+  "list": "<path d=\"M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01\"/>",
+  "eye": "<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+  "eye-off": "<path d=\"m3 3 18 18M10.6 5.1C17.8 4 22 12 22 12a19 19 0 0 1-3.2 3.9M6.1 6.1A18 18 0 0 0 2 12s3.5 7 10 7a11 11 0 0 0 5-1.2M10 10a3 3 0 0 0 4 4\"/>",
+  "landmark": "<path d=\"m3 9 9-6 9 6H3Zm1 12h16M6 10v8m6-8v8m6-8v8M3 18h18\"/>",
+  "building-2": "<path d=\"M4 21V3h10v18M14 9h6v12M2 21h20M8 7h2M8 11h2M8 15h2M17 13v1m0 3v1\"/>",
+  "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\"/><path d=\"M10 5h4m-3 14h2\"/>",
+  "globe": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4\" ry=\"9\"/><path d=\"M3 12h18\"/>",
+  "credit-card": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"M2 9h20M6 15h3\"/>",
+  "piggy-bank": "<path d=\"M5 8 4 4l5 2c7-3 12 2 11 7l2 1v4h-3l-1 3h-3l-1-2H9l-1 2H5l-1-4c-3-1-3-4-1-5M10 8h4\"/><circle cx=\"17\" cy=\"11\" r=\".5\"/>",
   "database": "<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0\"/>",
   "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>",
   "filter": "<path d=\"M3 4h18l-7 8v8l-4-2v-6Z\"/>",

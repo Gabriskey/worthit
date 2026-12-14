@@ -18,6 +18,7 @@ const BANK_PRESET_ACCOUNT_TYPES = new Set([
 let accounts = loadAccounts();
 let records = loadRecords();
 let ui = loadUi();
+let accountsView = ui.accountsView === 'list' ? 'list' : 'card';
 const CATEGORY_PIE_RANGES = new Set(['today', 'yesterday', 'last7', 'last30', 'last90', 'all', 'custom']);
 let selectedAccountId = ui.selectedAccountId || accounts[0]?.id || '';
 let recordType = 'income';
@@ -210,6 +211,7 @@ function saveUi(){
   const raw =
     JSON.stringify({
       selectedAccountId,
+      accountsView,
       currentPageId,
       categoryPieRange,
       categoryPieStartDate,
@@ -239,6 +241,8 @@ window.reloadSpendItFromStorage =
 
     ui =
       loadUi();
+
+    accountsView = ui.accountsView === 'list' ? 'list' : 'card';
 
     selectedAccountId =
       ui.selectedAccountId ||
@@ -1123,56 +1127,49 @@ function renderDashboard(){
   });
 }
 
+function setAccountsView(view){
+  if (view !== 'card' && view !== 'list') return;
+  accountsView = view;
+  saveUi();
+  renderDashboardAccounts();
+}
+
 function renderDashboardAccounts(){
   const wrap = document.getElementById('dashboardAccountsGrid');
   if (!wrap) return;
+  wrap.classList.toggle('is-list-view', accountsView === 'list');
+  document.querySelectorAll('[data-accounts-view]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.accountsView === accountsView));
+  });
 
   const totalBalance = accounts.reduce((sum, account) => sum + accountBalance(account.id), 0);
   const totalBalanceElement = document.getElementById('dashboardTotalBalance');
   if (totalBalanceElement) totalBalanceElement.textContent = money(totalBalance);
 
-if (!accounts.length) {
-  wrap.innerHTML = `
-    <button class="add-account-card" type="button" onclick="openAccountModal()">
-      <span>Add account</span>
-      <span class="add-account-plus">${window.WorthItIcons.render("plus")}</span>
-    </button>
-  `;
-  return;
-}
-
   wrap.innerHTML = accounts.map(account => {
-    const preset = getAccountPreset(account);
-    const usesLightText = preset?.textColor === '#FFFFFF';
-    const presetClass = preset ? ' is-preset' : '';
-    const eyeUsesLightIcon = !preset || usesLightText;
-    const presetStyle = preset
-      ? ` style="--account-card-color:${preset.color};--account-card-text:${preset.textColor}"`
-      : '';
+    const color = accountColor(account);
+    const foreground = accountOptionTextColor(color);
+    const typeIcon = window.WorthItAccountTypes.find(account.type)?.icon || 'wallet';
     const isEnabled = accountIsEnabled(account.id);
-    const toggleLabel = `${isEnabled ? 'Hide' : 'Show'} ${account.name}`;
+    const toggleLabel = `${isEnabled ? 'Exclude' : 'Include'} ${account.name} ${isEnabled ? 'from' : 'in'} reporting`;
 
     return `
-<div class="dashboard-account-card${presetClass} ${isEnabled ? 'active' : ''}"${presetStyle} role="button" tabindex="0" onclick="openAccountPage(${spendItHandlerArg(account.id)})" onkeydown="if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAccountPage(${spendItHandlerArg(account.id)}); }">
-      <div class="dashboard-account-top">
-        <div>
-          <div class="dashboard-account-name">
-            <span class="account-dot" style="background:${safeSpendItAccountColor(account.color)}"></span>
-            ${escapeHtml(account.name)}
-          </div>
-          <div class="dashboard-account-type">${escapeHtml(formatAccountType(account.type))}</div>
-        </div>
-        <button class="btn account-toggle-btn${eyeUsesLightIcon ? ' light-icon' : ''}" type="button" title="${escapeHtml(toggleLabel)}" aria-label="${escapeHtml(toggleLabel)}" onclick="event.stopPropagation(); toggleAccountForReports(${spendItHandlerArg(account.id)})">
-          <img src="../earnit/assets/${isEnabled ? 'eye_open.png' : 'eye_closed.png'}" alt="" class="account-eye-icon">
-        </button>
+<div class="dashboard-account-card ${isEnabled ? 'active' : 'is-excluded'}" style="background:${color};color:${foreground}" role="button" tabindex="0" onclick="openAccountPage(${spendItHandlerArg(account.id)})" onkeydown="if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAccountPage(${spendItHandlerArg(account.id)}); }">
+      <span class="dashboard-account-icon">${window.WorthItIcons.render(typeIcon, 20)}</span>
+      <div class="dashboard-account-identity">
+        <div class="dashboard-account-name">${escapeHtml(account.name)}</div>
+        <div class="dashboard-account-type">${escapeHtml(formatAccountType(account.type))}</div>
       </div>
       <div class="dashboard-account-balance">${money(accountBalance(account.id))}</div>
+      <button class="btn account-toggle-btn" type="button" title="${escapeHtml(toggleLabel)}" aria-label="${escapeHtml(toggleLabel)}" aria-pressed="${isEnabled}" onclick="event.stopPropagation(); toggleAccountForReports(${spendItHandlerArg(account.id)})">
+        ${window.WorthItIcons.render(isEnabled ? 'eye' : 'eye-off', 18)}
+      </button>
     </div>
   `;
   }).join('') + `
   <button class="add-account-card" type="button" onclick="openAccountModal()">
-    <span>Add account</span>
     <span class="add-account-plus">${window.WorthItIcons.render("plus")}</span>
+    <span>Add Account</span>
   </button>
 `;
 }
@@ -2118,8 +2115,7 @@ function accountColor(account){
 }
 
 function formatAccountType(type){
-  const value = String(type || '');
-  return value.trim().toLowerCase() === 'savings account' ? 'Savings' : value;
+  return window.WorthItAccountTypes.label(type);
 }
 
 function accountOptionTextColor(color){
@@ -2332,6 +2328,8 @@ function openAccountModal(){
   setAccountDeleteVisibility(false);
   selectedBankPresetName = '';
   document.getElementById('accountForm').reset();
+  accountTypeDropdown.close();
+  accountTypeDropdown.sync();
   document.getElementById('accountColor').value = '#24e384';
   renderAccountPresetPicker();
   document.getElementById('accountModalTitle').textContent = 'Create account';
@@ -2346,6 +2344,8 @@ function closeAccountModal(){
   setAccountDeleteVisibility(false);
   document.getElementById('accountModalBackdrop').classList.remove('open');
   document.getElementById('accountForm').reset();
+  accountTypeDropdown.close();
+  accountTypeDropdown.sync();
   document.getElementById('accountColor').value = '#24e384';
   accountName.disabled = false;
   accountColor.disabled = false;
@@ -2442,7 +2442,7 @@ function editAccount(id){
 
   editingAccountId = id;
   accountName.value = account.name;
-  accountType.value = account.type;
+  accountTypeDropdown.setValue(account.type);
   accountInitial.value = account.initial;
   accountColor.value = account.color;
   selectedBankPresetName = getAccountPreset(account)?.name || '';
@@ -2453,6 +2453,8 @@ function editAccount(id){
   setAccountDeleteVisibility(true);
   document.getElementById('accountModalBackdrop').classList.add('open');
 }
+const accountTypeDropdown = window.WorthItAccountTypes.attach(document.getElementById('accountType'));
+
 document.getElementById('accountForm').addEventListener('submit', e => {
   e.preventDefault();
 const accountData = {

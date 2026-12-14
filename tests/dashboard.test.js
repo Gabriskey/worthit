@@ -525,8 +525,14 @@ test('backup menu is shared, ordered after cloud status, and uses one authentica
   assert.match(auth, /#backup-restore/)
   for (const file of ['index.html', 'earnit/index.html', 'spendit/index.html', 'planner.html', 'wishlist.html', 'savings.html', 'networth.html']) {
     const html = fs.readFileSync('public/' + file, 'utf8')
-    for (const asset of ['auth-shell.js', 'worthit-shell.css', 'worthit-icons.js'])
-      assert.ok(html.includes(asset + '?v=20261214-dashboard-polish-1'), file + ': ' + asset)
+    for (const asset of ['auth-shell.js', 'worthit-shell.css', 'worthit-icons.js']) {
+      const updatedIcons = asset === 'worthit-icons.js' &&
+        ['index.html', 'earnit/index.html', 'spendit/index.html', 'planner.html'].includes(file)
+      const version = updatedIcons
+        ? (file === 'spendit/index.html' ? '20261214-account-views-1' : '20261214-account-types-1')
+        : '20261214-dashboard-polish-1'
+      assert.ok(html.includes(asset + '?v=' + version), file + ': ' + asset)
+    }
     assert.equal((html.match(/id="worthitBackupModal"/g) || []).length, file === 'index.html' ? 1 : 0)
   }
 })

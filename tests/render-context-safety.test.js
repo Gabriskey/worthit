@@ -54,6 +54,7 @@ function fixture(globals = {}) {
     ...globals
   })
   require("./helpers/icons.cjs")(context)
+  context.window.WorthItAccountTypes = require("../public/js/account-types.js")
   load(context, "shared.js", "escapeWorthItHtml", "worthItHandlerArg", "cap")
   return { context, element }
 }
@@ -269,7 +270,7 @@ function spendingFixture(id) {
   const accounts = [{ id, name: "Account", initial: 1, type: metadata, color: metadata }]
   const records = [{ id, accountId: id, type: "expense", amount: 0.25, date: "2026-12-08" }]
   const f = fixture({
-    accounts, records, selectedAccountId: id, categories: [{ name: "Other", color: "#123456", icon: "*" }],
+    accounts, records, accountsView: 'card', selectedAccountId: id, categories: [{ name: "Other", color: "#123456", icon: "*" }],
     accountBalance: () => 0.75, accountIsEnabled: () => true, getAccountPreset: () => null,
     renderTransferAccountPickers() {}, accountHistory: { setAccount(accountId) { this.lastAccountId = accountId } }
   })
@@ -301,7 +302,7 @@ test("Wallet nested record/transfer edit, delete, account click and keyboard han
     assert.equal(element("accountDetailType").textContent, metadata)
     context.renderDashboardAccounts()
     exerciseHandlers(context, element("dashboardAccountsGrid").innerHTML, ["openAccountPage", "toggleAccountForReports"], id)
-    assert.ok(element("dashboardAccountsGrid").innerHTML.includes('style="background:#24e384"'))
+    assert.ok(element("dashboardAccountsGrid").innerHTML.includes('style="background:#24e384;color:'))
     assertSafeMarkup(element("accountDetailTitle").innerHTML)
     context.populateAccountSelects()
     for (const key of ["recordAccount", "recordFromAccount", "recordToAccount", "recordAccountPicker"]) {

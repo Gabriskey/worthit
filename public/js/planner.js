@@ -775,7 +775,7 @@ function renderPlannerPurchaseModal() {
       <div class="form-group">
         <label class="payoff-form-label" for="plannerPurchaseAccount">Account</label>
         <select id="plannerPurchaseAccount">
-          ${accounts.map(account => `<option value="${escapePlannerPurchaseHtml(account.id)}">${escapePlannerPurchaseHtml(account.name || "Account")} &middot; ${escapePlannerPurchaseHtml(account.type || "")}</option>`).join("")}
+          ${accounts.map(account => `<option value="${escapePlannerPurchaseHtml(account.id)}">${escapePlannerPurchaseHtml(account.name || "Account")} &middot; ${escapePlannerPurchaseHtml(window.WorthItAccountTypes.label(account.type))}</option>`).join("")}
         </select>
       </div>
       <div class="form-group">
